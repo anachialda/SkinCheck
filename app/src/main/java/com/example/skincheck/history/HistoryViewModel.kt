@@ -3,39 +3,62 @@ package com.example.skincheck.history
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
+import com.example.skincheck.data.IngredientKnowledge
 import com.example.skincheck.data.Product
+import com.example.skincheck.data.ProductAnalysis
 import com.example.skincheck.data.ProductRepository
 import com.example.skincheck.data.Session
 import com.example.skincheck.data.UserRepository
+import com.example.skincheck.data.Verdict
 
-// The "brain" behind "My products" (MVVM)
+enum class HistoryTab { SCANS, VIEWED, FAVORITES }
+
 class HistoryViewModel(application: Application) : AndroidViewModel(application) {
-
     private val products = ProductRepository(application)
     private val users = UserRepository(application)
+    private val knowledge = IngredientKnowledge.get(application)
     private val userId = Session.userId(application)
 
-    // false = "Recently viewed" tab, true = "My list" tab
-    var showingMyList = false
+    var tab = HistoryTab.SCANS
+        private set
+    var verdict: Verdict? = null
         private set
 
     val items = MutableLiveData<List<Product>>()
 
     fun skinCode(): String? = userId?.let { users.getUser(it)?.skinType }
 
-    fun showTab(myList: Boolean) {
-        showingMyList = myList
+    fun showTab(tab: HistoryTab) {
+        this.tab = tab
+        refresh()
+    }
+
+    fun filter(verdict: Verdict?) {
+        this.verdict = verdict
         refresh()
     }
 
     fun refresh() {
         val id = userId ?: return
-        items.value = if (showingMyList) products.favorites(id) else products.recentlyViewed(id)
+        val source = when (tab) {
+            HistoryTab.SCANS -> products.recentlyScanned(id)
+            HistoryTab.VIEWED -> products.recentlyViewed(id)
+            HistoryTab.FAVORITES -> products.favorites(id)
+        }
+        val selected = verdict
+        val skin = skinCode()
+        items.value = if (selected == null) source else source.filter { product ->
+            ProductAnalysis(knowledge.analyze(product, skin)).verdict == selected
+        }
     }
 
     fun clearHistory() {
         val id = userId ?: return
-        products.clearHistory(id)
+        when (tab) {
+            HistoryTab.SCANS -> products.clearScans(id)
+            HistoryTab.VIEWED -> products.clearHistory(id)
+            HistoryTab.FAVORITES -> return
+        }
         refresh()
     }
 }

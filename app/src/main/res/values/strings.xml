@@ -86,7 +86,7 @@
 
     <!-- Products -->
     <string name="search_title">Find a product</string>
-    <string name="search_subtitle">Camera scanning comes later. For now, search by name or brand.</string>
+    <string name="search_subtitle">Scan a barcode, enter an ingredient list, or search the catalog.</string>
     <string name="search_hint">Search products</string>
     <string name="search_placeholder">e.g. Clinique, cream, serum</string>
     <string name="search_top_rated">%1$d products in the database</string>
@@ -111,8 +111,8 @@
     <string name="match_icon_no">✕</string>
     <string name="match_icon_unknown">?</string>
     <string name="product_ingredients">Ingredients (%1$d)</string>
-    <string name="product_ingredients_hint">Colored ingredients are rated by SkinCheck for your skin.</string>
-    <string name="product_disclaimer">SkinCheck gives general information, not medical advice. Product data: Sephora, via the Kaggle \"Cosmetics datasets\".</string>
+    <string name="product_ingredients_hint">Tap an ingredient to see its role, rating and source.</string>
+    <string name="product_disclaimer">SkinCheck gives general information, not medical advice.</string>
 
     <!-- History / My list -->
     <string name="history_title">My products</string>

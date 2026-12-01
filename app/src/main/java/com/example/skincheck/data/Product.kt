@@ -13,8 +13,13 @@ data class Product(
     val ingredients: String,
     val suitableFor: Set<String>, // e.g. {"dry", "normal", "sensitive"}
     val loves: Int = 0,           // how many people "loved" it on Sephora (popularity)
-    val reviews: Int = 0          // how many reviews it has on Sephora
+    val reviews: Int = 0,         // how many reviews it has on Sephora
+    val barcode: String? = null,
+    val imageUrl: String? = null,
+    val ownerId: Long? = null
 ) {
+    val manuallyEntered: Boolean get() = ownerId != null
+
     // Is this product suitable for a skin type code like "oily,sensitive"?
     // Returns null if the user has not taken the quiz yet.
     fun isSuitableFor(skinCode: String?): Boolean? {

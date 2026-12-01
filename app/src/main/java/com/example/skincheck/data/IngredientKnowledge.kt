@@ -1,17 +1,18 @@
 package com.example.skincheck.data
 
 import android.content.Context
-import org.json.JSONObject
+import org.json.JSONArray
 
 // The colors of SkinCheck recommends
 enum class Rating { GOOD, CAUTION, AVOID, NEUTRAL }
 
-// One entry of assets/ingredients.json
+// One ingredient rule and its source.
 data class IngredientInfo(
     val name: String,
     val ratings: Map<String, Rating>,   // "dry" -> GOOD, ... (a missing skin type = neutral)
     val why: String,
-    val source: String
+    val source: String,
+    val role: String = ""
 ) {
     // Rating for a skin code like "combination,sensitive": the WORST one counts.
     // No quiz yet -> we judge for normal skin.
@@ -30,7 +31,7 @@ data class IngredientInfo(
 // One ingredient of a product + what we know about it (info = null if it is not in our list)
 data class RatedIngredient(val name: String, val info: IngredientInfo?, val rating: Rating)
 
-// The knowledge base, read ONCE from assets/ingredients.json and then kept in memory
+// The SQLite rules and citations are cached for repeated ingredient analysis.
 class IngredientKnowledge private constructor(
     private val byAlias: Map<String, IngredientInfo>,
     val sources: Map<String, String>
@@ -54,44 +55,44 @@ class IngredientKnowledge private constructor(
         @Volatile
         private var instance: IngredientKnowledge? = null
 
-        // Singleton: the file is read only the first time, after that we reuse it
+        internal val SKIN_TYPES = listOf("dry", "oily", "combination", "normal", "sensitive")
         fun get(context: Context): IngredientKnowledge =
             instance ?: synchronized(this) {
                 instance ?: load(context.applicationContext).also { instance = it }
             }
 
-        private fun load(context: Context): IngredientKnowledge {
-            val text = context.assets.open("ingredients.json").bufferedReader().use { it.readText() }
-            val root = JSONObject(text)
-
-            val sources = mutableMapOf<String, String>()
-            val sourcesJson = root.getJSONObject("sources")
-            for (key in sourcesJson.keys()) sources[key] = sourcesJson.getString(key)
-
-            val byAlias = mutableMapOf<String, IngredientInfo>()
-            val list = root.getJSONArray("ingredients")
-            for (i in 0 until list.length()) {
-                val obj = list.getJSONObject(i)
-
-                val ratings = mutableMapOf<String, Rating>()
-                for (skin in listOf("dry", "oily", "combination", "normal", "sensitive")) {
-                    when (obj.optString(skin)) {
-                        "good" -> ratings[skin] = Rating.GOOD
-                        "caution" -> ratings[skin] = Rating.CAUTION
-                        "avoid" -> ratings[skin] = Rating.AVOID
-                    }
+        private fun load(context: Context): IngredientKnowledge = SkinCheckDatabase(context).use { database ->
+            val db = database.readableDatabase
+            val sources = db.rawQuery("SELECT source_key, citation FROM ingredient_sources", null).use { cursor ->
+                buildMap {
+                    while (cursor.moveToNext()) put(cursor.getString(0), cursor.getString(1))
                 }
-
-                val info = IngredientInfo(
-                    name = obj.getString("name"),
-                    ratings = ratings,
-                    why = obj.optString("why"),
-                    source = obj.optString("source")
-                )
-                val aliases = obj.getJSONArray("aliases")
-                for (j in 0 until aliases.length()) byAlias[aliases.getString(j)] = info
             }
-            return IngredientKnowledge(byAlias, sources)
+            val byAlias = mutableMapOf<String, IngredientInfo>()
+            val columns = listOf("name", "aliases", "role", "explanation", "source_key") + SKIN_TYPES
+            db.query("ingredient_rules", columns.toTypedArray(), null, null, null, null, null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val ratings = buildMap {
+                        SKIN_TYPES.forEachIndexed { index, skin ->
+                            when (cursor.getString(index + 5)) {
+                                "good" -> put(skin, Rating.GOOD)
+                                "caution" -> put(skin, Rating.CAUTION)
+                                "avoid" -> put(skin, Rating.AVOID)
+                            }
+                        }
+                    }
+                    val info = IngredientInfo(
+                        name = cursor.getString(0),
+                        ratings = ratings,
+                        role = cursor.getString(2),
+                        why = cursor.getString(3),
+                        source = cursor.getString(4)
+                    )
+                    val aliases = JSONArray(cursor.getString(1))
+                    for (index in 0 until aliases.length()) byAlias[aliases.getString(index)] = info
+                }
+            }
+            IngredientKnowledge(byAlias, sources)
         }
     }
 }

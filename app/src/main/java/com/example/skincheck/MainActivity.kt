@@ -10,6 +10,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.example.skincheck.auth.AuthActivity
+import com.example.skincheck.community.CommunityFragment
 import com.example.skincheck.data.Session
 import com.example.skincheck.profile.ProfileFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -17,6 +18,7 @@ import com.example.skincheck.products.ScanFragment
 import com.example.skincheck.history.HistoryFragment
 
 class MainActivity : AppCompatActivity() {
+    private var openFavorites = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,7 +44,7 @@ class MainActivity : AppCompatActivity() {
         val nav = findViewById<BottomNavigationView>(R.id.bottom_nav)
         nav.setOnItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_history -> show(HistoryFragment())
+                R.id.nav_history -> show(HistoryFragment.newInstance(openFavorites))
                 R.id.nav_scan -> show(ScanFragment())
                 R.id.nav_community -> show(CommunityFragment())
                 R.id.nav_profile -> show(ProfileFragment())
@@ -69,6 +71,17 @@ class MainActivity : AppCompatActivity() {
 
         // The first time the app opens, show Home
         if (savedInstanceState == null) show(HomeFragment())
+    }
+
+    fun navigateToFavorites() {
+        val nav = findViewById<BottomNavigationView>(R.id.bottom_nav)
+        if (nav.selectedItemId == R.id.nav_history) {
+            show(HistoryFragment.newInstance(true))
+        } else {
+            openFavorites = true
+            nav.selectedItemId = R.id.nav_history
+            openFavorites = false
+        }
     }
 
     // Shows a main tab screen (and forgets any screens opened on top)
