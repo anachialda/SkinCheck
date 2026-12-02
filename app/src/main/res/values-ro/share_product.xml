@@ -1,0 +1,8 @@
+<resources>
+    <string name="share_product_title">Trimite unui prieten</string>
+    <string name="share_product_no_friends">Adaugă un prieten în Comunitate ca să îi poți trimite produsul în chat.</string>
+    <string name="share_product_failed">Produsul nu s-a putut trimite. Verifică dacă sunteți încă prieteni.</string>
+    <string name="chat_open_product">Vezi produsul</string>
+    <string name="chat_open_named_product">Vezi produsul %1$s</string>
+    <string name="shared_product_unavailable">Produsul nu mai este disponibil.</string>
+</resources>

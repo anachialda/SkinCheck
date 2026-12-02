@@ -1,0 +1,8 @@
+<resources>
+    <string name="share_product_title">Send to a friend</string>
+    <string name="share_product_no_friends">Add a friend in Community to share a product in chat.</string>
+    <string name="share_product_failed">The product couldn’t be sent. Check that you’re still friends.</string>
+    <string name="chat_open_product">View product</string>
+    <string name="chat_open_named_product">View product: %1$s</string>
+    <string name="shared_product_unavailable">This product is no longer available.</string>
+</resources>

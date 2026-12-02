@@ -1,0 +1,40 @@
+<resources>
+    <color name="community_canvas">#FFF8F5</color>
+    <color name="community_blush">#F8E2DF</color>
+    <color name="community_berry">#75494D</color>
+    <color name="community_selected">#F2D9D9</color>
+    <color name="community_muted">#715956</color>
+    <color name="community_stroke">#EEDDD8</color>
+
+    <style name="Widget.SkinCheck.Community.Tab" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/community_berry</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="backgroundTint">@color/community_tab_background</item>
+    </style>
+
+    <style name="Widget.SkinCheck.Community.Primary" parent="Widget.Material3.Button">
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="backgroundTint">@color/community_berry</item>
+        <item name="cornerRadius">18dp</item>
+    </style>
+
+    <style name="Widget.SkinCheck.Community.Secondary" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textColor">@color/community_berry</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="strokeColor">@color/community_stroke</item>
+        <item name="cornerRadius">18dp</item>
+    </style>
+    <style name="TextAppearance.SkinCheck.ChatTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">serif</item>
+    </style>
+</resources>
