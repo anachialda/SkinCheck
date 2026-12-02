@@ -24,6 +24,14 @@ class IngredientParserTest {
     }
 
     @Test
+    fun acceptsManuallyPastedLabelsWithoutSplittingChemicalNames() {
+        assertEquals(
+            listOf("Aqua", "1,2-Hexanediol", "Glycerin", "Niacinamide"),
+            IngredientParser.parse("Aqua,1,2-Hexanediol; Glycerin\nNiacinamide, ?")
+        )
+    }
+
+    @Test
     fun removesBracketsAndStars() {
         assertEquals(
             listOf("Water", "Fragrance"),

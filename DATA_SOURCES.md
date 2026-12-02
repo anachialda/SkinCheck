@@ -17,6 +17,11 @@
 ## 3. Ingredient knowledge base (assets/ingredients.json)
 - Written by the SkinCheck team, based on: Regulation (EC) 1223/2009 and amendments
   (2016/1198, 2021/1902, 2023/1545), SCCS opinion on parabens, Paula's Choice Ingredient
-  Dictionary, INCIDecoder, American Academy of Dermatology. Sources are listed per ingredient.
+  Dictionary, INCIDecoder, American Academy of Dermatology. Sources are listed per ingredient. The JSON file seeds the local SQLite ingredient rules and sources.
+
+## 4. Open Beauty Facts
+- Product name, brand, ingredient list, and available product photo for barcode lookups.
+- https://world.openbeautyfacts.org/
+- Imported products are saved locally. Ingredient lists entered manually remain associated with the local account.
 
 SkinCheck gives general information, not medical advice.

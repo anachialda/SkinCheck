@@ -14,6 +14,7 @@
   "ingredients": [
     {
       "name": "Glycerin",
+      "role": "Humectant",
       "aliases": ["glycerin", "glycerine"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Humectant: pulls water into the skin and keeps it hydrated.",
@@ -21,6 +22,7 @@
     },
     {
       "name": "Hyaluronic acid",
+      "role": "Humectant",
       "aliases": ["hyaluronic acid", "sodium hyaluronate", "hydrolyzed hyaluronic acid", "sodium hyaluronate crosspolymer", "sodium acetylated hyaluronate", "hydrolyzed sodium hyaluronate"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Holds a lot of water: light hydration for every skin type.",
@@ -28,6 +30,7 @@
     },
     {
       "name": "Niacinamide",
+      "role": "Skin-conditioning ingredient",
       "aliases": ["niacinamide"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Vitamin B3: strengthens the skin barrier, evens skin tone and helps with oiliness and redness.",
@@ -35,6 +38,7 @@
     },
     {
       "name": "Ceramides",
+      "role": "Skin-conditioning lipids",
       "aliases": ["ceramide np", "ceramide ap", "ceramide eop", "ceramide ns", "ceramide ng", "ceramide eos", "ceramide as", "ceramide 1", "ceramide 2", "ceramide 3", "ceramide-3", "ceramide 6 ii"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Lipids that the skin barrier is made of: repair dry and irritated skin.",
@@ -42,6 +46,7 @@
     },
     {
       "name": "Cholesterol",
+      "role": "Skin-conditioning lipid",
       "aliases": ["cholesterol"],
       "dry": "good", "normal": "good", "sensitive": "good",
       "why": "Part of the natural skin barrier, together with ceramides.",
@@ -49,6 +54,7 @@
     },
     {
       "name": "Panthenol",
+      "role": "Humectant and skin-conditioning ingredient",
       "aliases": ["panthenol", "d-panthenol", "dexpanthenol"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Pro-vitamin B5: hydrates and soothes.",
@@ -56,6 +62,7 @@
     },
     {
       "name": "Allantoin",
+      "role": "Skin-conditioning ingredient",
       "aliases": ["allantoin"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Soothing and softening, very well tolerated.",
@@ -63,6 +70,7 @@
     },
     {
       "name": "Bisabolol",
+      "role": "Skin-conditioning ingredient",
       "aliases": ["bisabolol"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Calming ingredient from chamomile.",
@@ -70,6 +78,7 @@
     },
     {
       "name": "Centella asiatica",
+      "role": "Skin-conditioning botanical extract",
       "aliases": ["centella asiatica extract", "centella asiatica leaf extract", "centella asiatica leaf water", "centella extract"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Plant extract that calms redness and supports skin repair.",
@@ -77,6 +86,7 @@
     },
     {
       "name": "Aloe vera",
+      "role": "Humectant and skin-conditioning botanical extract",
       "aliases": ["aloe barbadensis leaf juice", "aloe barbadensis leaf extract", "aloe barbadensis leaf water"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Hydrating and soothing.",
@@ -84,6 +94,7 @@
     },
     {
       "name": "Green tea extract",
+      "role": "Antioxidant and skin-conditioning botanical extract",
       "aliases": ["camellia sinensis leaf extract", "camellia sinensis extract"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Antioxidant that also calms the skin.",
@@ -91,6 +102,7 @@
     },
     {
       "name": "Betaine",
+      "role": "Humectant",
       "aliases": ["betaine"],
       "dry": "good", "normal": "good", "sensitive": "good",
       "why": "Gentle humectant that helps the skin keep water.",
@@ -98,6 +110,7 @@
     },
     {
       "name": "Sodium PCA",
+      "role": "Humectant",
       "aliases": ["sodium pca"],
       "dry": "good", "normal": "good", "combination": "good",
       "why": "Part of the skin's own moisturizing factor.",
@@ -105,6 +118,7 @@
     },
     {
       "name": "Urea",
+      "role": "Humectant and skin-conditioning ingredient",
       "aliases": ["urea"],
       "dry": "good", "normal": "good", "combination": "good",
       "why": "Hydrates and softens rough, dry skin.",
@@ -112,6 +126,7 @@
     },
     {
       "name": "Squalane",
+      "role": "Emollient",
       "aliases": ["squalane"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Light oil similar to the skin's own sebum; does not clog pores.",
@@ -119,6 +134,7 @@
     },
     {
       "name": "Vitamin E",
+      "role": "Antioxidant and skin-conditioning ingredient",
       "aliases": ["tocopherol", "tocopheryl acetate"],
       "dry": "good", "combination": "good", "normal": "good",
       "why": "Antioxidant and moisturizing.",
@@ -126,6 +142,7 @@
     },
     {
       "name": "Jojoba oil",
+      "role": "Emollient",
       "aliases": ["simmondsia chinensis seed oil", "simmondsia chinensis oil", "jojoba oil"],
       "dry": "good", "combination": "good", "normal": "good",
       "why": "Plant wax-oil that nourishes without feeling heavy.",
@@ -133,6 +150,7 @@
     },
     {
       "name": "Sunflower seed oil",
+      "role": "Emollient",
       "aliases": ["helianthus annuus seed oil", "helianthus annuus oil"],
       "dry": "good", "normal": "good",
       "why": "Rich in linoleic acid, supports the skin barrier.",
@@ -140,6 +158,7 @@
     },
     {
       "name": "Shea butter",
+      "role": "Emollient",
       "aliases": ["butyrospermum parkii butter", "shea butter", "butyrospermum parkii"],
       "dry": "good", "normal": "good", "oily": "caution", "combination": "caution",
       "why": "Rich emollient: great for dry skin, can feel heavy on oily skin.",
@@ -147,6 +166,7 @@
     },
     {
       "name": "Mineral oil",
+      "role": "Occlusive emollient",
       "aliases": ["mineral oil", "paraffinum liquidum", "huile minerale"],
       "dry": "good", "sensitive": "good",
       "why": "Cosmetic-grade mineral oil is very gentle and locks in moisture.",
@@ -154,6 +174,7 @@
     },
     {
       "name": "Dimethicone",
+      "role": "Skin protectant and texture modifier",
       "aliases": ["dimethicone"],
       "dry": "good",
       "why": "Silicone that stops water loss; does not clog pores for most people.",
@@ -161,6 +182,7 @@
     },
     {
       "name": "Fatty alcohols",
+      "role": "Emollients and emulsion stabilizers",
       "aliases": ["cetearyl alcohol", "cetyl alcohol", "stearyl alcohol", "behenyl alcohol", "myristyl alcohol", "arachidyl alcohol"],
       "dry": "good", "normal": "good",
       "why": "Softening fatty alcohol. This is NOT the drying kind of alcohol.",
@@ -168,6 +190,7 @@
     },
     {
       "name": "Coconut oil",
+      "role": "Emollient",
       "aliases": ["cocos nucifera oil", "coconut oil"],
       "dry": "good", "oily": "caution", "combination": "caution",
       "why": "Nourishing, but can clog pores on oily or acne-prone skin.",
@@ -175,6 +198,7 @@
     },
     {
       "name": "Isopropyl esters",
+      "role": "Emollients",
       "aliases": ["isopropyl myristate", "isopropyl palmitate"],
       "oily": "caution", "combination": "caution",
       "why": "Emollients that can clog pores on acne-prone skin.",
@@ -182,6 +206,7 @@
     },
     {
       "name": "Salicylic acid (BHA)",
+      "role": "Exfoliant",
       "aliases": ["salicylic acid", "beta hydroxy acid"],
       "oily": "good", "combination": "good", "dry": "caution", "sensitive": "caution",
       "why": "Exfoliates inside the pores: helps with blackheads and oiliness, can dry out or sting.",
@@ -189,6 +214,7 @@
     },
     {
       "name": "Glycolic acid (AHA)",
+      "role": "Exfoliant and pH adjuster",
       "aliases": ["glycolic acid"],
       "oily": "good", "combination": "good", "normal": "good", "sensitive": "caution",
       "why": "Exfoliates the surface for smoother skin; can sting sensitive skin. Use sunscreen.",
@@ -196,6 +222,7 @@
     },
     {
       "name": "Lactic acid (AHA)",
+      "role": "Exfoliant and pH adjuster",
       "aliases": ["lactic acid", "l lactic acid"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "caution",
       "why": "Gentle exfoliant that also hydrates; can sting sensitive skin.",
@@ -203,6 +230,7 @@
     },
     {
       "name": "Mandelic acid (AHA)",
+      "role": "Exfoliant",
       "aliases": ["mandelic acid"],
       "oily": "good", "combination": "good", "normal": "good", "sensitive": "caution",
       "why": "Mild exfoliant with larger molecules, so it works more slowly and gently.",
@@ -210,6 +238,7 @@
     },
     {
       "name": "Retinol",
+      "role": "Skin-conditioning ingredient",
       "aliases": ["retinol", "hydroxypinacolone retinoate", "retinyl retinoate"],
       "oily": "good", "combination": "good", "normal": "good", "dry": "caution", "sensitive": "caution",
       "why": "Proven against wrinkles and acne; may cause dryness and irritation at the start.",
@@ -217,6 +246,7 @@
     },
     {
       "name": "Bakuchiol",
+      "role": "Skin-conditioning botanical ingredient",
       "aliases": ["bakuchiol"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good",
       "why": "Plant-based alternative to retinol, usually gentler.",
@@ -224,6 +254,7 @@
     },
     {
       "name": "Vitamin C",
+      "role": "Antioxidant",
       "aliases": ["ascorbic acid", "l-ascorbic acid"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "caution",
       "why": "Antioxidant that brightens the skin; the pure acid form can sting sensitive skin.",
@@ -231,6 +262,7 @@
     },
     {
       "name": "Vitamin C derivatives",
+      "role": "Antioxidants and skin-conditioning ingredients",
       "aliases": ["tetrahexyldecyl ascorbate", "ascorbyl glucoside", "ascorbyl palmitate", "sodium ascorbyl phosphate", "magnesium ascorbyl phosphate", "3-o-ethyl ascorbic acid"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "More stable and gentler forms of vitamin C.",
@@ -238,6 +270,7 @@
     },
     {
       "name": "Zinc oxide",
+      "role": "Mineral UV filter and skin protectant",
       "aliases": ["zinc oxide"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Mineral UV filter, gentle and calming.",
@@ -245,6 +278,7 @@
     },
     {
       "name": "Titanium dioxide",
+      "role": "Mineral UV filter and pigment",
       "aliases": ["titanium dioxide"],
       "dry": "good", "oily": "good", "combination": "good", "normal": "good", "sensitive": "good",
       "why": "Mineral UV filter and white pigment, very well tolerated.",
@@ -252,6 +286,7 @@
     },
     {
       "name": "Clay",
+      "role": "Absorbent",
       "aliases": ["kaolin", "bentonite"],
       "oily": "good", "combination": "good", "dry": "caution",
       "why": "Absorbs excess oil; can dry out skin that is already dry.",
@@ -259,6 +294,7 @@
     },
     {
       "name": "Witch hazel",
+      "role": "Astringent and skin-conditioning botanical extract",
       "aliases": ["hamamelis virginiana water", "hamamelis virginiana extract", "hamamelis virginiana leaf extract", "hamamelis virginiana", "witch hazel water"],
       "dry": "caution", "sensitive": "caution",
       "why": "Astringent with tannins; can be drying or irritating.",
@@ -266,6 +302,7 @@
     },
     {
       "name": "Lanolin",
+      "role": "Emollient",
       "aliases": ["lanolin", "lanolin alcohol", "lanolin oil"],
       "dry": "good", "sensitive": "caution",
       "why": "Very rich emollient, but a known contact allergen for some people.",
@@ -273,6 +310,7 @@
     },
     {
       "name": "Drying alcohol",
+      "role": "Solvent",
       "aliases": ["alcohol denat", "alcohol", "sd alcohol 40-b", "sd alcohol", "denatured alcohol", "ethanol", "isopropyl alcohol"],
       "dry": "avoid", "sensitive": "avoid", "normal": "caution", "combination": "caution", "oily": "caution",
       "why": "Gives a light, quick-drying feel but dries out the skin and can damage the skin barrier.",
@@ -280,6 +318,7 @@
     },
     {
       "name": "Fragrance",
+      "role": "Fragrance",
       "aliases": ["fragrance", "parfum", "natural fragrance"],
       "sensitive": "avoid", "dry": "caution", "normal": "caution", "combination": "caution", "oily": "caution",
       "why": "The most common cause of allergic reactions to cosmetics; adds nothing for the skin.",
@@ -287,6 +326,7 @@
     },
     {
       "name": "Fragrance allergens (EU list)",
+      "role": "Fragrance components",
       "aliases": ["linalool", "limonene", "citronellol", "geraniol", "citral", "eugenol", "isoeugenol", "coumarin", "farnesol", "benzyl alcohol", "benzyl salicylate", "benzyl benzoate", "benzyl cinnamate", "hexyl cinnamal", "amyl cinnamal", "amylcinnamyl alcohol", "cinnamal", "cinnamyl alcohol", "alpha-isomethyl ionone", "hydroxycitronellal", "anise alcohol", "methyl 2-octynoate", "evernia prunastri extract", "evernia furfuracea extract"],
       "sensitive": "caution",
       "why": "Known allergen: EU law requires it to be named on the label.",
@@ -294,6 +334,7 @@
     },
     {
       "name": "Essential oils",
+      "role": "Fragrance and skin-conditioning botanical oils",
       "aliases": ["lavandula angustifolia oil", "eucalyptus globulus leaf oil", "citrus aurantium bergamia fruit oil", "citrus aurantium dulcis peel oil", "citrus limon peel oil", "pelargonium graveolens flower oil", "melaleuca alternifolia leaf oil", "rosmarinus officinalis leaf oil"],
       "sensitive": "avoid",
       "why": "Natural fragrance that contains several allergens; often irritates sensitive skin.",
@@ -301,6 +342,7 @@
     },
     {
       "name": "Menthol / mint",
+      "role": "Cooling or fragrance ingredient",
       "aliases": ["menthol", "peppermint oil", "mentha piperita oil", "mentha piperita leaf oil", "menthyl lactate"],
       "sensitive": "avoid", "dry": "caution", "normal": "caution", "combination": "caution", "oily": "caution",
       "why": "The cooling feeling is actually a mild irritation.",
@@ -308,6 +350,7 @@
     },
     {
       "name": "Sodium lauryl sulfate",
+      "role": "Cleansing and foaming surfactant",
       "aliases": ["sodium lauryl sulfate", "sls"],
       "dry": "avoid", "sensitive": "avoid", "normal": "caution", "combination": "caution", "oily": "caution",
       "why": "Strong cleansing agent that strips the skin and is a classic irritant.",
@@ -315,6 +358,7 @@
     },
     {
       "name": "Sodium laureth sulfate",
+      "role": "Cleansing and foaming surfactant",
       "aliases": ["sodium laureth sulfate", "sles"],
       "dry": "caution", "sensitive": "caution",
       "why": "Gentler than SLS, but can still dry out the skin.",
@@ -322,6 +366,7 @@
     },
     {
       "name": "Propylene glycol",
+      "role": "Humectant and solvent",
       "aliases": ["propylene glycol"],
       "sensitive": "caution",
       "why": "Usually fine, but it can irritate or cause allergies in a small number of people.",
@@ -329,6 +374,7 @@
     },
     {
       "name": "Methylisothiazolinone",
+      "role": "Preservative",
       "aliases": ["methylisothiazolinone", "methylchloroisothiazolinone"],
       "sensitive": "avoid", "dry": "caution", "normal": "caution", "combination": "caution", "oily": "caution",
       "why": "Strong allergen: banned in leave-on products in the EU since 2017.",
@@ -336,6 +382,7 @@
     },
     {
       "name": "Formaldehyde releasers",
+      "role": "Preservatives",
       "aliases": ["dmdm hydantoin", "imidazolidinyl urea", "diazolidinyl urea", "quaternium-15", "bronopol"],
       "sensitive": "avoid", "dry": "caution", "normal": "caution", "combination": "caution", "oily": "caution",
       "why": "Preservatives that slowly release formaldehyde, a known allergen.",
@@ -343,6 +390,7 @@
     },
     {
       "name": "Lilial",
+      "role": "Fragrance",
       "aliases": ["butylphenyl methylpropional"],
       "sensitive": "avoid", "dry": "avoid", "normal": "avoid", "combination": "avoid", "oily": "avoid",
       "why": "Fragrance banned in the EU since March 2022 (toxic for reproduction).",
@@ -350,6 +398,7 @@
     },
     {
       "name": "Lyral (HICC)",
+      "role": "Fragrance",
       "aliases": ["hydroxyisohexyl 3-cyclohexene carboxaldehyde"],
       "sensitive": "avoid", "dry": "avoid", "normal": "avoid", "combination": "avoid", "oily": "avoid",
       "why": "Strong fragrance allergen, banned in the EU since 2021.",
@@ -357,6 +406,7 @@
     },
     {
       "name": "Banned parabens",
+      "role": "Preservatives",
       "aliases": ["isobutylparaben", "isopropylparaben", "phenylparaben", "benzylparaben", "pentylparaben"],
       "sensitive": "avoid", "dry": "avoid", "normal": "avoid", "combination": "avoid", "oily": "avoid",
       "why": "Banned in the EU since 2014 because their safety could not be shown.",
@@ -364,12 +414,14 @@
     },
     {
       "name": "Parabens",
+      "role": "Preservatives",
       "aliases": ["methylparaben", "ethylparaben", "propylparaben", "butylparaben"],
       "why": "Preservatives. The EU safety committee considers them safe at the allowed amounts.",
       "source": "SCCS_PARABENS"
     },
     {
       "name": "Phenoxyethanol",
+      "role": "Preservative",
       "aliases": ["phenoxyethanol"],
       "why": "Common preservative, allowed in the EU up to 1%. Keeps the product free of bacteria.",
       "source": "EU_1223"

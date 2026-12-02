@@ -7,7 +7,7 @@ object IngredientParser {
     fun parse(raw: String): List<String> {
         val result = mutableListOf<String>()
         // Split at commas, but NOT inside chemical names like "1,2-Hexanediol"
-        for (piece in raw.split(Regex(",(?![0-9])"))) {
+        for (piece in raw.split(Regex("(?<![0-9]),|,(?![0-9])|[;\r\n]+"))) {
             // A piece can still hold several sentences: "Propylparaben. Step II: Water"
             for (part in piece.split(Regex("\\.\\s+"))) {
                 val name = cleanName(part) ?: continue
@@ -33,7 +33,7 @@ object IngredientParser {
             .trim().trimEnd('.').trim()
 
         // Whole sentences are not ingredient names
-        if (p.isEmpty() || p.length > 60 || p.split(' ').size > 6) return null
+        if (p.none(Char::isLetter) || p.length > 60 || p.split(' ').size > 6) return null
         return p
     }
 }

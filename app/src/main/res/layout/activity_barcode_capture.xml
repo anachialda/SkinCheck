@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/capture_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/community_canvas"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/capture_toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="56dp"
+        app:navigationIcon="@drawable/ic_chat_back"
+        app:navigationContentDescription="@string/scan_back"
+        app:title="@string/scan_camera"
+        app:titleTextAppearance="@style/TextAppearance.SkinCheck.ChatTitle" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/ink">
+        <androidx.camera.view.PreviewView
+            android:id="@+id/capture_scanner"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:implementationMode="compatible" />
+        <View
+            android:layout_width="272dp"
+            android:layout_height="156dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_scan_frame"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:text="@string/scan_camera_hint"
+        android:textColor="@color/community_muted" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/capture_torch"
+        style="@style/Widget.SkinCheck.Community.Primary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_margin="12dp"
+        android:text="@string/scan_torch_on"
+        android:visibility="gone" />
+</LinearLayout>

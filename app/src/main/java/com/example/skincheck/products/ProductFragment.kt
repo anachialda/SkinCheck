@@ -3,13 +3,17 @@ package com.example.skincheck.products
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
+import android.text.TextPaint
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
+import android.widget.ImageView
+import com.example.skincheck.MainActivity
+import com.example.skincheck.community.ChatFragment
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
-import androidx.core.os.bundleOf
-import androidx.core.text.bold
 import androidx.core.text.buildSpannedString
-import androidx.core.text.color
+import androidx.core.text.inSpans
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -23,6 +27,8 @@ import com.example.skincheck.data.Verdict
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import java.util.Locale
 
 class ProductFragment : Fragment(R.layout.fragment_product) {
@@ -39,16 +45,42 @@ class ProductFragment : Fragment(R.layout.fragment_product) {
         val meta = view.findViewById<TextView>(R.id.txt_meta)
         val ingredientsTitle = view.findViewById<TextView>(R.id.txt_ingredients_title)
         val ingredients = view.findViewById<TextView>(R.id.txt_ingredients)
+        val image = view.findViewById<ImageView>(R.id.product_photo)
+        val share = view.findViewById<MaterialButton>(R.id.btn_share_product)
+        share.setOnClickListener { chooseShareRecipient(view, viewModel) }
+        val attribution = view.findViewById<TextView>(R.id.product_data_source)
+        ingredients.movementMethod = LinkMovementMethod.getInstance()
+        viewModel.photo.observe(viewLifecycleOwner) { bitmap ->
+            if (bitmap != null) {
+                image.setImageBitmap(bitmap)
+                image.scaleType = ImageView.ScaleType.FIT_CENTER
+                image.contentDescription = getString(R.string.product_photo)
+                image.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            }
+        }
 
         // Top of the page + "According to the brand"
         viewModel.product.observe(viewLifecycleOwner) { product ->
-            if (product == null) return@observe
+            if (product == null) {
+                Snackbar.make(view, R.string.shared_product_unavailable, Snackbar.LENGTH_LONG).show()
+                return@observe
+            }
+            share.isVisible = viewModel.canShare(product)
             brand.text = product.brand
+            brand.isVisible = product.brand.isNotBlank()
+            attribution.setText(when {
+                product.manuallyEntered && product.imageUrl != null -> R.string.product_source_manual_photo
+                product.manuallyEntered -> R.string.product_source_manual
+                product.barcode != null -> R.string.product_source_open_beauty
+                else -> R.string.product_source_catalog
+            })
             name.text = product.name
             meta.text = listOfNotNull(
-                product.category, product.priceText(), product.ratingText(), product.lovesText()
+                product.category.takeIf { it.isNotBlank() }, product.priceText(), product.ratingText(), product.lovesText(), product.barcode
             ).joinToString("  ·  ")
+            meta.isVisible = meta.text.isNotBlank()
             showMatch(view, product, viewModel.skinCode)
+            showSkinZones(view) { viewModel.analysisFor(product, it).verdict }
         }
 
         // "SkinCheck recommends" + colored ingredient list
@@ -72,6 +104,62 @@ class ProductFragment : Fragment(R.layout.fragment_product) {
         favoriteButton.setOnClickListener { viewModel.toggleFavorite() }
 
         if (viewModel.product.value == null) viewModel.load(productId)
+    }
+
+    private fun chooseShareRecipient(view: View, model: ProductViewModel) {
+        val recipients = model.shareRecipients()
+        val picker = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.share_product_title)
+        if (recipients.isEmpty()) {
+            picker.setMessage(R.string.share_product_no_friends)
+                .setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
+
+        var selected = -1
+        val dialog = picker
+            .setSingleChoiceItems(recipients.map { it.username }.toTypedArray(), -1) { dialog, index ->
+                selected = index
+                (dialog as androidx.appcompat.app.AlertDialog)
+                    .getButton(android.content.DialogInterface.BUTTON_POSITIVE).isEnabled = true
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.chat_send) { _, _ ->
+                val recipient = recipients[selected]
+                if (model.shareWith(recipient.id)) {
+                    (requireActivity() as MainActivity).open(ChatFragment.newInstance(recipient.id))
+                } else {
+                    Snackbar.make(view, R.string.share_product_failed, Snackbar.LENGTH_LONG).show()
+                }
+            }
+            .show()
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).isEnabled = false
+    }
+
+    private fun showSkinZones(view: View, verdictForSkin: (String) -> Verdict) {
+        val zones = view.findViewById<LinearLayout>(R.id.product_skin_zones)
+        zones.removeAllViews()
+        val types = mapOf(
+            "normal" to R.string.skin_normal,
+            "dry" to R.string.skin_dry,
+            "oily" to R.string.skin_oily,
+            "combination" to R.string.skin_combination,
+            "sensitive" to R.string.skin_sensitive
+        )
+        for ((key, label) in types) {
+            val (zone, tint) = when (verdictForSkin(key)) {
+                Verdict.RECOMMENDED -> R.string.zone_green to R.color.rating_green
+                Verdict.CAREFUL -> R.string.zone_yellow to R.color.rating_yellow_text
+                Verdict.NOT_RECOMMENDED -> R.string.zone_red to R.color.rating_red
+                Verdict.UNKNOWN -> R.string.zone_unknown to R.color.ink_soft
+            }
+            zones.addView(TextView(requireContext()).apply {
+                val name = getString(label).replaceFirstChar { it.titlecase() }
+                text = getString(R.string.product_skin_zone, name, getString(zone))
+                textSize = 14f
+                setTextColor(color(tint))
+            })
+        }
     }
 
     // ---------- SkinCheck recommends ----------
@@ -125,6 +213,7 @@ class ProductFragment : Fragment(R.layout.fragment_product) {
             row.findViewById<TextView>(R.id.txt_ing_found).text =
                 getString(R.string.verdict_found, items.joinToString(", ") { it.name })
             row.findViewById<TextView>(R.id.txt_ing_why).text = info.why
+            row.setOnClickListener { openIngredient(items.first().name, items.first().rating) }
             container.addView(row)
         }
     }
@@ -133,13 +222,19 @@ class ProductFragment : Fragment(R.layout.fragment_product) {
     private fun coloredIngredients(analysis: ProductAnalysis): CharSequence = buildSpannedString {
         analysis.ingredients.forEachIndexed { index, item ->
             if (index > 0) append("  ·  ")
-            val tint = textColor(item.rating)
-            if (tint == null) {
-                append(item.name)
-            } else {
-                color(tint) { bold { append(item.name) } }
-            }
+            val tint = textColor(item.rating) ?: color(R.color.ink)
+            inSpans(object : ClickableSpan() {
+                override fun onClick(widget: View) = openIngredient(item.name, item.rating)
+                override fun updateDrawState(ds: TextPaint) {
+                    ds.color = tint
+                    ds.isUnderlineText = true
+                }
+            }) { append(item.name) }
         }
+    }
+
+    private fun openIngredient(name: String, rating: Rating) {
+        (requireActivity() as MainActivity).open(IngredientDetailFragment.newInstance(name, rating))
     }
 
     // ---------- Community recommends ----------
@@ -283,7 +378,7 @@ class ProductFragment : Fragment(R.layout.fragment_product) {
 
         // Always create this screen with newInstance(id), never with ProductFragment()
         fun newInstance(productId: Long) = ProductFragment().apply {
-            arguments = bundleOf(ARG_PRODUCT_ID to productId)
+            arguments = Bundle().apply { putLong(ARG_PRODUCT_ID, productId) }
         }
     }
 }

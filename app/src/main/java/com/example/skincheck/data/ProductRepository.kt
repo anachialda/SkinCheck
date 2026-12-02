@@ -15,7 +15,7 @@ class ProductRepository(context: Context) {
     private val columns =
         "products.id, category, brand, name, price, rating, ingredients, " +
                 "for_combination, for_dry, for_normal, for_oily, for_sensitive, " +
-                "products.loves, products.reviews"
+                "products.loves, products.reviews, products.barcode, products.image_url, products.owner_id"
 
     // ---------- Products ----------
 
@@ -39,12 +39,92 @@ class ProductRepository(context: Context) {
         return cursor.use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
     }
 
-    fun getById(id: Long): Product? =
-        queryProducts("SELECT $columns FROM products WHERE products.id = ?", id.toString())
-            .firstOrNull()
+    fun getById(id: Long, userId: Long?): Product? = queryProducts(
+        "SELECT $columns FROM products WHERE products.id = ? AND ${visibleTo("?2")}",
+        id.toString(), userId?.toString().orEmpty()
+    ).firstOrNull()
+
+    fun recordCachedScan(userId: Long, barcode: String): Long? = db.writableDatabase.run {
+        beginTransaction()
+        try {
+            val productId = barcodeProductId(userId, barcode)
+            if (productId != null) recordScan(userId, productId)
+            setTransactionSuccessful()
+            productId
+        } finally {
+            endTransaction()
+        }
+    }
+
+    fun saveScan(userId: Long, draft: ScannedProduct, manual: Boolean): Long = db.writableDatabase.run {
+        beginTransaction()
+        try {
+            val owner = userId.takeIf { manual }
+            val existing = draft.barcode?.let { barcodeProductId(owner, it, exactOwner = true) }
+            val productId = if (existing != null && !manual) {
+                existing
+            } else {
+                val values = ContentValues().apply {
+                    put("name", draft.name)
+                    put("brand", draft.brand)
+                    put("category", "")
+                    put("ingredients", draft.ingredients)
+                    put("barcode", draft.barcode)
+                    put("image_url", draft.imageUrl)
+                    put("owner_id", owner)
+                    put("search_text", SearchText.normalize("${draft.brand} ${draft.name}"))
+                }
+                if (existing == null) insertOrThrow("products", null, values)
+                else {
+                    update("products", values, "id = ?", arrayOf(existing.toString()))
+                    existing
+                }
+            }
+            recordScan(userId, productId)
+            setTransactionSuccessful()
+            productId
+        } finally {
+            endTransaction()
+        }
+    }
+
+    private fun SQLiteDatabase.barcodeProductId(
+        userId: Long?, barcode: String, exactOwner: Boolean = false
+    ): Long? {
+        val scope = when {
+            userId == null -> "owner_id IS NULL"
+            exactOwner -> "owner_id = ?"
+            else -> "(owner_id IS NULL OR owner_id = ?)"
+        }
+        // Open Beauty Facts may return a padded GTIN for the UPC printed on the same product.
+        val digits = barcode.trimStart('0')
+        val args = if (userId == null) arrayOf(digits) else arrayOf(digits, userId.toString())
+        return rawQuery(
+            "SELECT id FROM products WHERE barcode IS NOT NULL AND ltrim(barcode, '0') = ? AND $scope ORDER BY owner_id DESC LIMIT 1", args
+        ).use { if (it.moveToFirst()) it.getLong(0) else null }
+    }
+
+    private fun SQLiteDatabase.recordScan(userId: Long, productId: Long) {
+        insertWithOnConflict("scan_history", null, ContentValues().apply {
+            put("user_id", userId)
+            put("product_id", productId)
+            put("scanned_at", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_REPLACE).also { check(it != -1L) }
+    }
+
+    fun recentlyScanned(userId: Long, limit: Int? = null): List<Product> = queryProducts(
+        "SELECT $columns FROM products JOIN scan_history ON scan_history.product_id = products.id " +
+            "WHERE scan_history.user_id = ? ORDER BY scanned_at DESC, products.id DESC" +
+            (limit?.let { " LIMIT $it" } ?: ""),
+        userId.toString()
+    )
+
+    fun clearScans(userId: Long) {
+        db.writableDatabase.delete("scan_history", "user_id = ?", arrayOf(userId.toString()))
+    }
 
     fun count(): Int {
-        val cursor = db.readableDatabase.rawQuery("SELECT COUNT(*) FROM products", null)
+        val cursor = db.readableDatabase.rawQuery("SELECT COUNT(*) FROM products WHERE owner_id IS NULL", null)
         return cursor.use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
     }
 
@@ -62,11 +142,11 @@ class ProductRepository(context: Context) {
         )
     }
 
-    fun recentlyViewed(userId: Long, limit: Int = 30): List<Product> = queryProducts(
+    fun recentlyViewed(userId: Long): List<Product> = queryProducts(
         "SELECT $columns FROM products " +
                 "JOIN history ON history.product_id = products.id " +
-                "WHERE history.user_id = ? " +
-                "ORDER BY history.viewed_at DESC LIMIT $limit",
+                "WHERE history.user_id = ? AND ${visibleTo("history.user_id")} " +
+                "ORDER BY history.viewed_at DESC",
         userId.toString()
     )
 
@@ -105,7 +185,7 @@ class ProductRepository(context: Context) {
     fun favorites(userId: Long): List<Product> = queryProducts(
         "SELECT $columns FROM products " +
                 "JOIN favorites ON favorites.product_id = products.id " +
-                "WHERE favorites.user_id = ? " +
+                "WHERE favorites.user_id = ? AND ${visibleTo("favorites.user_id")} " +
                 "ORDER BY favorites.added_at DESC",
         userId.toString()
     )
@@ -132,6 +212,16 @@ class ProductRepository(context: Context) {
         }
     }
 
+    // A manually entered product is private until its owner shares it in a conversation.
+    // The grant follows the conversation; deleting the friendship deletes its messages.
+    private fun visibleTo(viewer: String): String = """
+        (products.owner_id IS NULL OR products.owner_id = $viewer OR EXISTS (
+            SELECT 1 FROM friend_messages AS shared
+            WHERE shared.shared_product_id = products.id AND shared.sender_id = products.owner_id
+                AND $viewer IN (shared.first_user, shared.second_user)
+        ))
+    """.trimIndent()
+
     // ---------- Helpers ----------
 
     // What the user typed, cleaned the same way as search_text: "Lancôme" -> "%lancome%"
@@ -140,7 +230,7 @@ class ProductRepository(context: Context) {
     // The WHERE part shared by search() and countMatching().
     // Column names come from OUR fixed list, never from what the user typed -> no SQL injection.
     private fun where(skinCode: String?): String {
-        var sql = "WHERE search_text LIKE ?"
+        var sql = "WHERE owner_id IS NULL AND search_text LIKE ?"
         if (!skinCode.isNullOrBlank()) {
             val parts = skinCode.split(",")
             val column = when (parts[0]) {
@@ -179,7 +269,10 @@ class ProductRepository(context: Context) {
             ingredients = getString(6),
             suitableFor = suitable,
             loves = getInt(12),
-            reviews = getInt(13)
+            reviews = getInt(13),
+            barcode = getString(14),
+            imageUrl = getString(15),
+            ownerId = if (isNull(16)) null else getLong(16)
         )
     }
 }

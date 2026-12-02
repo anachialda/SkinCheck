@@ -1,0 +1,41 @@
+<resources>
+    <string name="community_circle_title">Your skincare circle</string>
+    <string name="community_circle_description">Find friends on SkinCheck and keep your circle in one place.</string>
+    <plurals name="community_friend_count">
+        <item quantity="one">%d friend</item>
+        <item quantity="other">%d friends</item>
+    </plurals>
+    <string name="community_friends_tab">Friends</string>
+    <string name="community_requests_tab">Requests</string>
+    <string name="community_requests_count">Requests (%1$d)</string>
+    <string name="community_discover_tab">Find friends</string>
+    <string name="community_search_hint">Search by username</string>
+    <string name="community_friends_empty">No friends yet</string>
+    <string name="community_friends_empty_detail">Find someone by username and send them a friend request.</string>
+    <string name="community_discover_action">Find a friend</string>
+    <string name="community_requests_empty">No pending requests</string>
+    <string name="community_requests_empty_detail">Requests you send or receive will appear here.</string>
+    <string name="community_discover_empty">No people found</string>
+    <string name="community_search_empty_detail">Check the username or try a shorter search.</string>
+    <string name="community_discover_empty_detail">Other accounts you can connect with will appear here.</string>
+    <string name="community_load_failed">Couldn’t load Community</string>
+    <string name="community_load_failed_detail">Try loading your friends and requests again.</string>
+    <string name="community_retry">Try again</string>
+    <string name="community_local_note">Only accounts on this device appear here.</string>
+    <string name="community_incoming">Wants to be friends</string>
+    <string name="community_outgoing">Request sent</string>
+    <string name="community_connected">Friend</string>
+    <string name="community_send">Add friend</string>
+    <string name="community_accept">Accept</string>
+    <string name="community_decline">Decline</string>
+    <string name="community_cancel_request">Cancel request</string>
+    <string name="community_remove">Remove friend</string>
+    <string name="community_remove_confirm">Remove %1$s from your friends? This also deletes this conversation from the device.</string>
+    <string name="community_person_action">%1$s · %2$s</string>
+    <string name="community_sent">Friend request sent.</string>
+    <string name="community_accepted">Friend request accepted.</string>
+    <string name="community_declined">Friend request declined.</string>
+    <string name="community_cancelled">Friend request cancelled.</string>
+    <string name="community_removed">Friend removed.</string>
+    <string name="community_action_error">Couldn’t complete that action. Check the current status and try again.</string>
+</resources>

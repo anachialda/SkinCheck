@@ -16,15 +16,22 @@
         android:textSize="28sp"
         android:textStyle="bold" />
 
-    <!-- Two tabs: Recently viewed | My list -->
     <com.google.android.material.button.MaterialButtonToggleGroup
         android:id="@+id/toggle_tabs"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        app:checkedButton="@+id/btn_tab_recent"
+        app:checkedButton="@+id/btn_tab_scans"
         app:selectionRequired="true"
         app:singleSelection="true">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_tab_scans"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/history_tab_scans" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_tab_recent"
@@ -32,7 +39,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/tab_recent" />
+            android:text="@string/history_tab_viewed" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_tab_list"
@@ -40,8 +47,53 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/tab_my_list" />
+            android:text="@string/home_favorites" />
     </com.google.android.material.button.MaterialButtonToggleGroup>
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:scrollbars="none">
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/history_filters"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:checkedChip="@+id/history_all"
+            app:singleLine="true"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/history_all"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/zone_all" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/history_green"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/zone_green" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/history_yellow"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/zone_yellow" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/history_red"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/zone_red" />
+
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_clear"
