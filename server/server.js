@@ -2,20 +2,10 @@
 // (course V06: GET/POST requests, Retrofit; V11: Node.js server)
 require('dotenv').config();
 const express = require('express');
-const { Pool } = require('pg');
+const db = require('./db');
 
 const app = express();
 app.use(express.json()); // read the JSON that the app sends
-
-// A pool = a few ready connections to PostgreSQL, reused for every request.
-// The settings come from .env, so no password is written in the code.
-const db = new Pool({
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT),
-  database: process.env.DB_NAME,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-});
 
 // GET /health -> is the server running, and can it reach the database?
 app.get('/health', async (req, res) => {
@@ -27,6 +17,14 @@ app.get('/health', async (req, res) => {
     res.status(500).json({ status: 'error', database: 'not connected' });
   }
 });
+
+// Each part of the API lives in its own file in routes/ (one person per file).
+// Remove the // in front of a line when that file exists:
+// app.use('/auth', require('./routes/auth'));          // Ina
+// app.use('/friends', require('./routes/friends'));    // Ana
+// app.use('/messages', require('./routes/messages'));  // Ana
+// app.use('/reviews', require('./routes/reviews'));    // Ana
+// app.use('/barcode', require('./routes/barcode'));    // Andre
 
 // 0.0.0.0 = accept requests from other devices too (emulators, phones on the same Wi-Fi)
 const port = Number(process.env.PORT) || 3000;
