@@ -56,6 +56,7 @@
     <string name="error_email_taken">An account with this email already exists.</string>
     <string name="error_wrong_credentials">Wrong email or password.</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_server_unreachable">Cannot reach the SkinCheck server. Is it running?</string>
 
     <!-- Login / Register -->
     <string name="login_title">Log in</string>

@@ -3,9 +3,21 @@ package com.example.skincheck.data
 import android.content.ContentValues
 import android.content.Context
 import com.example.skincheck.R
-import java.security.SecureRandom
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.PBEKeySpec
+import com.example.skincheck.data.remote.ApiClient
+import com.example.skincheck.data.remote.AuthResponse
+import com.example.skincheck.data.remote.ErrorResponse
+import com.example.skincheck.data.remote.LoginRequest
+import com.example.skincheck.data.remote.RegisterRequest
+import com.example.skincheck.data.remote.SkinTypeRequest
+import com.example.skincheck.data.remote.UserDto
+import com.google.gson.Gson
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import retrofit2.Response
+import java.io.IOException
 
 // The answer of register/login: either it worked (with the user) or an error message
 sealed class AuthResult {
@@ -13,40 +25,87 @@ sealed class AuthResult {
     data class Error(val messageRes: Int) : AuthResult()
 }
 
-// The only place in the app that talks to the "users" table
+// Accounts live on our server (PostgreSQL); the password never stays on the phone.
+// The phone keeps a copy of the logged-in user in its own "users" table, so favorites,
+// history and the community keep working with the LOCAL id, exactly as before.
 class UserRepository(context: Context) {
 
-    private val db = SkinCheckDatabase(context.applicationContext)
+    private val appContext = context.applicationContext
+    private val db = SkinCheckDatabase(appContext)
+    private val api = ApiClient.api(appContext)
 
-    fun register(username: String, email: String, password: String): AuthResult {
-        val cleanEmail = email.trim().lowercase()
-        if (exists("username", username)) return AuthResult.Error(R.string.error_username_taken)
-        if (exists("email", cleanEmail)) return AuthResult.Error(R.string.error_email_taken)
+    suspend fun register(username: String, email: String, password: String): AuthResult =
+        callServer { api.register(RegisterRequest(username, email.trim().lowercase(), password)) }
 
-        val salt = newSalt()
-        val values = ContentValues().apply {
-            put("username", username)
-            put("email", cleanEmail)
-            put("password_hash", hash(password, salt))
-            put("salt", salt)
-            put("created_at", System.currentTimeMillis())
+    suspend fun login(email: String, password: String): AuthResult =
+        callServer { api.login(LoginRequest(email.trim().lowercase(), password)) }
+
+    // Sends the request in the background and turns the answer into an AuthResult
+    private suspend fun callServer(request: suspend () -> Response<AuthResponse>): AuthResult =
+        withContext(Dispatchers.IO) {
+            try {
+                val response = request()
+                val body = response.body()
+                if (!response.isSuccessful || body == null) {
+                    return@withContext AuthResult.Error(errorMessage(response))
+                }
+                val user = saveLocalCopy(body.user)
+                    ?: return@withContext AuthResult.Error(R.string.error_generic)
+                Session.saveToken(appContext, body.token)
+                AuthResult.Success(user)
+            } catch (e: IOException) {
+                // No internet, wrong address or the server is not started
+                AuthResult.Error(R.string.error_server_unreachable)
+            }
         }
-        val id = db.writableDatabase.insert("users", null, values)
-        return if (id == -1L) AuthResult.Error(R.string.error_generic)
-        else AuthResult.Success(User(id, username, cleanEmail, null))
+
+    // Creates or updates the phone's copy of this user (matched by email), returns it with the LOCAL id
+    private fun saveLocalCopy(remote: UserDto): User? {
+        val existing = findLocalByEmail(remote.email)
+        val skinType = remote.skinType ?: existing?.skinType
+        val values = ContentValues().apply {
+            put("username", remote.username)
+            put("email", remote.email)
+            put("skin_type", skinType)
+        }
+        val id = if (existing != null) {
+            db.writableDatabase.update("users", values, "id = ?", arrayOf(existing.id.toString()))
+            existing.id
+        } else {
+            // The password is checked by the server, so the phone stores none
+            values.put("password_hash", "")
+            values.put("salt", "")
+            values.put("created_at", System.currentTimeMillis())
+            db.writableDatabase.insert("users", null, values)
+        }
+        return if (id == -1L) null else User(id, remote.username, remote.email, skinType)
     }
 
-    fun login(email: String, password: String): AuthResult {
+    private fun findLocalByEmail(email: String): User? {
         val cursor = db.readableDatabase.rawQuery(
-            "SELECT id, username, email, password_hash, salt, skin_type FROM users WHERE email = ?",
-            arrayOf(email.trim().lowercase())
+            "SELECT id, username, email, skin_type FROM users WHERE email = ?", arrayOf(email)
         )
         cursor.use {
-            if (!it.moveToFirst()) return AuthResult.Error(R.string.error_wrong_credentials)
-            val storedHash = it.getString(3)
-            val salt = it.getString(4)
-            if (hash(password, salt) != storedHash) return AuthResult.Error(R.string.error_wrong_credentials)
-            return AuthResult.Success(User(it.getLong(0), it.getString(1), it.getString(2), it.getString(5)))
+            if (!it.moveToFirst()) return null
+            return User(it.getLong(0), it.getString(1), it.getString(2), it.getString(3))
+        }
+    }
+
+    // The server answers e.g. { "error": "email_taken" }: we show the matching text
+    private fun errorMessage(response: Response<*>): Int {
+        val code = try {
+            Gson().fromJson(response.errorBody()?.string(), ErrorResponse::class.java)?.error
+        } catch (e: Exception) {
+            null
+        }
+        return when (code) {
+            "email_taken" -> R.string.error_email_taken
+            "username_taken" -> R.string.error_username_taken
+            "wrong_credentials" -> R.string.error_wrong_credentials
+            "invalid_email" -> R.string.error_invalid_email
+            "short_username" -> R.string.error_short_username
+            "short_password" -> R.string.error_short_password
+            else -> R.string.error_generic
         }
     }
 
@@ -62,30 +121,22 @@ class UserRepository(context: Context) {
     }
 
     fun updateSkinType(userId: Long, skinType: String) {
+        // 1. On the phone, right away (Profile reads it as soon as the quiz closes)
         val values = ContentValues().apply { put("skin_type", skinType) }
         db.writableDatabase.update("users", values, "id = ?", arrayOf(userId.toString()))
+
+        // 2. On the server, in the background. The quiz screen closes at once,
+        //    so this must not be stopped together with it.
+        backgroundScope.launch {
+            try {
+                api.updateSkinType(SkinTypeRequest(skinType))
+            } catch (e: IOException) {
+                // Server not reachable: the phone copy is kept, the quiz can be saved again later
+            }
+        }
     }
 
-    private fun exists(column: String, value: String): Boolean {
-        val cursor = db.readableDatabase.rawQuery(
-            "SELECT 1 FROM users WHERE $column = ? LIMIT 1", arrayOf(value)
-        )
-        cursor.use { return it.moveToFirst() }
+    companion object {
+        private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
-
-    // A random "salt" makes two equal passwords look different in the database
-    private fun newSalt(): String {
-        val bytes = ByteArray(16)
-        SecureRandom().nextBytes(bytes)
-        return bytes.toHex()
-    }
-
-    // Turns a password into a fingerprint that cannot be turned back into the password
-    private fun hash(password: String, salt: String): String {
-        val spec = PBEKeySpec(password.toCharArray(), salt.toByteArray(), 10_000, 256)
-        val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec)
-        return key.encoded.toHex()
-    }
-
-    private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
 }

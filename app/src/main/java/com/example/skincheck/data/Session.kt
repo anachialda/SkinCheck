@@ -6,6 +6,7 @@ import android.content.Context
 object Session {
     private const val PREFS = "session"
     private const val KEY_USER_ID = "user_id"
+    private const val KEY_TOKEN = "token"
 
     fun save(context: Context, userId: Long) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -18,8 +19,18 @@ object Session {
         return if (id == -1L) null else id
     }
 
+    // The "pass" from our server, sent with every request (see ApiClient)
+    fun saveToken(context: Context, token: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_TOKEN, token).apply()
+    }
+
+    fun token(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_TOKEN, null)
+
     fun clear(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().remove(KEY_USER_ID).apply()
+            .edit().remove(KEY_USER_ID).remove(KEY_TOKEN).apply()
     }
 }
