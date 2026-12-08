@@ -21,6 +21,7 @@ app.get('/health', async (req, res) => {
 // Each part of the API lives in its own file in routes/ (one person per file).
 // Remove the // in front of a line when that file exists:
 app.use('/auth', require('./routes/auth'));          // Ina
+app.use('/ingredients', require('./routes/ingredients')); // Ina
 // app.use('/friends', require('./routes/friends'));    // Ana
 // app.use('/messages', require('./routes/messages'));  // Ana
 // app.use('/reviews', require('./routes/reviews'));    // Ana
