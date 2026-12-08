@@ -1,0 +1,173 @@
+# SkinCheck ontology: the concepts of the app and how they are related (OWL 2, Turtle syntax).
+# This file holds only the MODEL (classes and properties). The individuals (real ingredients,
+# products, users) are generated from PostgreSQL by: npm run ontology:export -> ontology/skincheck.ttl
+# Open skincheck.ttl in Protégé and start the HermiT reasoner to see what it infers.
+
+@prefix :     <https://skincheck.example/ontology#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<https://skincheck.example/ontology> a owl:Ontology ;
+    rdfs:label "SkinCheck ontology" ;
+    rdfs:comment "Cosmetic ingredients, their functions, EU rules, skin types, products, users and reviews." .
+
+# ---------------------------------------------------------------- Classes (= tables)
+
+:Ingredient a owl:Class ;
+    rdfs:comment "A cosmetic ingredient from the EU inventory CosIng (table ingredients)." .
+
+:Function a owl:Class ;
+    rdfs:comment "What an ingredient does, e.g. HUMECTANT or PRESERVATIVE (table ingredient_functions)." .
+
+:IngredientGroup a owl:Class ;
+    rdfs:comment "One of our 52 groups with skin advice, e.g. Parabens or Ceramides (table ingredient_groups)." .
+
+:SkinType a owl:Class ;
+    rdfs:comment "Dry, oily, combination, normal or sensitive skin (table skin_types)." .
+
+:Annex a owl:Class ;
+    rdfs:comment "An annex of Regulation (EC) 1223/2009, e.g. Annex II = prohibited (table eu_annexes)." .
+
+:Source a owl:Class ;
+    rdfs:comment "Where a piece of advice comes from (table knowledge_sources)." .
+
+:Product a owl:Class ;
+    rdfs:comment "A skincare product with its ingredient list." .
+
+:User a owl:Class ;
+    rdfs:comment "A SkinCheck account (table users)." .
+
+:Review a owl:Class ;
+    rdfs:comment "What a user wrote about a product (table reviews)." .
+
+# Nothing can be two of these at once (e.g. an ingredient is never a product)
+[] a owl:AllDisjointClasses ;
+    owl:members ( :Ingredient :Function :IngredientGroup :SkinType :Annex :Source :Product :User :Review ) .
+
+# ---------------------------------------------------------------- Object properties (= foreign keys / link tables)
+
+:hasFunction a owl:ObjectProperty ;
+    rdfs:domain :Ingredient ; rdfs:range :Function ;
+    rdfs:comment "Table ingredient_has_function." .
+
+:listedInAnnex a owl:ObjectProperty ;
+    rdfs:domain :Ingredient ; rdfs:range :Annex ;
+    rdfs:comment "Table ingredient_annexes." .
+
+:memberOf a owl:ObjectProperty ;
+    rdfs:domain :Ingredient ; rdfs:range :IngredientGroup ;
+    rdfs:comment "Table ingredient_group_members, e.g. METHYLPARABEN memberOf Parabens." .
+
+:basedOn a owl:ObjectProperty ;
+    rdfs:domain :IngredientGroup ; rdfs:range :Source ;
+    rdfs:comment "Column ingredient_groups.source_code." .
+
+# How a group affects a skin type (table group_skin_effects, column effect)
+:affects a owl:ObjectProperty ;
+    rdfs:domain :IngredientGroup ; rdfs:range :SkinType .
+:goodFor    a owl:ObjectProperty ; rdfs:subPropertyOf :affects .
+:cautionFor a owl:ObjectProperty ; rdfs:subPropertyOf :affects .
+:avoidFor   a owl:ObjectProperty ; rdfs:subPropertyOf :affects .
+
+:hasIngredient a owl:ObjectProperty ;
+    rdfs:domain :Product ; rdfs:range :Ingredient .
+
+:hasSkinType a owl:ObjectProperty ;
+    rdfs:domain :User ; rdfs:range :SkinType ;
+    rdfs:comment "Column users.skin_type." .
+
+# Friendship works both ways: if A is a friend of B, B is a friend of A (table friendships)
+:friendOf a owl:ObjectProperty , owl:SymmetricProperty ;
+    rdfs:domain :User ; rdfs:range :User .
+
+:wrote a owl:ObjectProperty ;
+    rdfs:domain :User ; rdfs:range :Review .
+:writtenBy a owl:ObjectProperty ;
+    owl:inverseOf :wrote .
+:aboutProduct a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain :Review ; rdfs:range :Product ;
+    rdfs:comment "Column reviews.product_key. A review is about exactly one product." .
+
+# ---------------------------------------------------------------- Inferred properties (property chains)
+# The reasoner follows these "paths" and adds the new links by itself.
+
+# Product -hasIngredient-> Ingredient -memberOf-> Group -avoidFor-> SkinType
+:notRecommendedFor a owl:ObjectProperty ;
+    rdfs:domain :Product ; rdfs:range :SkinType ;
+    owl:propertyChainAxiom ( :hasIngredient :memberOf :avoidFor ) ;
+    rdfs:comment "Inferred: the product contains an ingredient from a group to avoid for this skin type." .
+
+# Product -hasIngredient-> Ingredient -memberOf-> Group -goodFor-> SkinType
+:hasBenefitFor a owl:ObjectProperty ;
+    rdfs:domain :Product ; rdfs:range :SkinType ;
+    owl:propertyChainAxiom ( :hasIngredient :memberOf :goodFor ) ;
+    rdfs:comment "Inferred: the product contains an ingredient from a group that is good for this skin type." .
+
+# User -hasSkinType-> SkinType <-notRecommendedFor- Product
+:shouldAvoid a owl:ObjectProperty ;
+    rdfs:domain :User ; rdfs:range :Product ;
+    owl:propertyChainAxiom ( :hasSkinType [ owl:inverseOf :notRecommendedFor ] ) ;
+    rdfs:comment "Inferred: this product is not recommended for one of the user's skin types." .
+
+# ---------------------------------------------------------------- Data properties (= ordinary columns)
+
+:inciName a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain :Ingredient ; rdfs:range xsd:string .
+:cosingRef a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain :Ingredient ; rdfs:range xsd:integer .
+:casNumber a owl:DatatypeProperty ;
+    rdfs:domain :Ingredient ; rdfs:range xsd:string .
+:explanation a owl:DatatypeProperty ;
+    rdfs:domain :IngredientGroup ; rdfs:range xsd:string .
+:brand a owl:DatatypeProperty ;
+    rdfs:domain :Product ; rdfs:range xsd:string .
+:rating a owl:DatatypeProperty ;
+    rdfs:range xsd:decimal .
+:username a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain :User ; rdfs:range xsd:string .
+
+# ---------------------------------------------------------------- Defined classes (the reasoner sorts individuals into them)
+
+:ListedInAnnexII a owl:Class ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Ingredient [ a owl:Restriction ; owl:onProperty :listedInAnnex ; owl:hasValue :Annex_II ] ) ] ;
+    rdfs:comment "Any ingredient with an Annex II (prohibited substances) entry: banned itself, like ISOPROPYLPARABEN, or because of a banned substance it may contain, like furocoumarins in citrus oils." .
+
+:RestrictedIngredient a owl:Class ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Ingredient [ a owl:Restriction ; owl:onProperty :listedInAnnex ; owl:hasValue :Annex_III ] ) ] ;
+    rdfs:comment "Any ingredient listed in Annex III (allowed only with limits)." .
+
+:Preservative a owl:Class ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Ingredient [ a owl:Restriction ; owl:onProperty :hasFunction ; owl:hasValue :Function_PRESERVATIVE ] ) ] ;
+    rdfs:comment "Any ingredient whose function is PRESERVATIVE." .
+
+:UVFilter a owl:Class ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Ingredient [ a owl:Restriction ; owl:onProperty :hasFunction ; owl:hasValue :Function_UV_FILTER ] ) ] .
+
+:ProductNotForSensitiveSkin a owl:Class ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Product [ a owl:Restriction ; owl:onProperty :notRecommendedFor ; owl:hasValue :Sensitive ] ) ] .
+
+:ProductNotForDrySkin a owl:Class ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Product [ a owl:Restriction ; owl:onProperty :notRecommendedFor ; owl:hasValue :Dry ] ) ] .
+
+:ProductNotForOilySkin a owl:Class ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Product [ a owl:Restriction ; owl:onProperty :notRecommendedFor ; owl:hasValue :Oily ] ) ] .
+
+:ProductWithPreservative a owl:Class ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Product [ a owl:Restriction ; owl:onProperty :hasIngredient ; owl:someValuesFrom :Preservative ] ) ] .
+
+# ---------------------------------------------------------------- Fixed individuals
+
+:Dry a :SkinType , owl:NamedIndividual ; rdfs:label "Dry" .
+:Oily a :SkinType , owl:NamedIndividual ; rdfs:label "Oily" .
+:Combination a :SkinType , owl:NamedIndividual ; rdfs:label "Combination" .
+:Normal a :SkinType , owl:NamedIndividual ; rdfs:label "Normal" .
+:Sensitive a :SkinType , owl:NamedIndividual ; rdfs:label "Sensitive" .
+[] a owl:AllDifferent ; owl:distinctMembers ( :Dry :Oily :Combination :Normal :Sensitive ) .
+
+:Annex_II a :Annex , owl:NamedIndividual ; rdfs:label "Annex II" ; rdfs:comment "prohibited substances (the ingredient itself or a substance it may contain)" .
+:Annex_III a :Annex , owl:NamedIndividual ; rdfs:label "Annex III" ; rdfs:comment "allowed only with restrictions" .
+:Annex_IV a :Annex , owl:NamedIndividual ; rdfs:label "Annex IV" ; rdfs:comment "allowed colorant" .
+:Annex_V a :Annex , owl:NamedIndividual ; rdfs:label "Annex V" ; rdfs:comment "allowed preservative" .
+:Annex_VI a :Annex , owl:NamedIndividual ; rdfs:label "Annex VI" ; rdfs:comment "allowed UV filter" .

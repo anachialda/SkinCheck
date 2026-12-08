@@ -7,7 +7,9 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "db:setup": "node setup-db.js",
-    "db:import-cosing": "node import-cosing.js"
+    "db:import-cosing": "node import-cosing.js",
+    "db:import-knowledge": "node import-knowledge.js",
+    "ontology:export": "node export-ontology.js"
   },
   "keywords": [],
   "author": "",

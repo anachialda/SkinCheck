@@ -7,7 +7,7 @@ const router = express.Router();
 
 // What each annex of Regulation (EC) 1223/2009 means
 const ANNEXES = {
-  II: 'prohibited in cosmetics',
+  II: 'prohibited substances (the ingredient itself or a substance it may contain)',
   III: 'allowed only with restrictions',
   IV: 'allowed colorant',
   V: 'allowed preservative',
@@ -119,3 +119,6 @@ router.get('/:name', async (req, res) => {
 });
 
 module.exports = router;
+
+// Also used by export-ontology.js to match product ingredient lists
+module.exports.findMany = findMany;
