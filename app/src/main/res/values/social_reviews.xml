@@ -1,0 +1,17 @@
+<resources>
+    <string name="social_network_error">Couldn’t reach the SkinCheck server. Try again.</string>
+    <string name="review_friends">Your friends</string>
+    <string name="review_write">Write a review</string>
+    <string name="review_edit">Edit your review</string>
+    <string name="review_rating">Rating out of 5</string>
+    <string name="review_using">I’m using it now</string>
+    <string name="review_used">I’ve used it before</string>
+    <string name="review_text">Your experience (optional)</string>
+    <string name="review_save">Save review</string>
+    <string name="review_complete">Choose a rating and tell us whether you still use the product.</string>
+    <string name="review_save_failed">Couldn’t save your review. Try again.</string>
+    <string name="review_loading">Loading reviews…</string>
+    <string name="review_load_failed">Couldn’t load reviews from the server.</string>
+    <string name="review_empty">Your friends haven’t reviewed this product yet.</string>
+    <string name="review_summary">%1$s · %2$d/5 · %3$s</string>
+</resources>

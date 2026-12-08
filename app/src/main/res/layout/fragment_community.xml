@@ -214,26 +214,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/community_demo"
-                style="@style/Widget.SkinCheck.Community.Secondary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="12dp"
-                android:text="@string/chat_demo_add"
-                android:visibility="gone" />
 
-            <TextView
-                android:id="@+id/community_device_note"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:gravity="center"
-                android:text="@string/community_local_note"
-                android:textColor="@color/community_muted"
-                android:textSize="12sp"
-                android:visibility="gone" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

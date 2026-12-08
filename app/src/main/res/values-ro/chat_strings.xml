@@ -1,17 +1,10 @@
 <resources>
     <string name="chat_open">Chat</string>
     <string name="chat_back">Înapoi la Comunitate</string>
-    <string name="chat_local">Salvat pe acest dispozitiv</string>
+    <string name="chat_local">Chatul comunității</string>
     <string name="chat_empty">Trimite un salut ca să începi conversația.</string>
     <string name="chat_unavailable">Conversația nu este disponibilă.</string>
     <string name="chat_hint">Scrie un mesaj</string>
     <string name="chat_send">Trimite</string>
     <string name="chat_send_failed">Mesajul nu s-a putut salva. Încearcă din nou.</string>
-    <string name="chat_demo_add">Adaugă prieteni demo</string>
-    <string name="chat_demo_loaded">Prietenii demo sunt gata de chat.</string>
-    <string name="chat_demo_mara_first">Hei! Ai încercat noul gel de curățare?</string>
-    <string name="chat_demo_mara_reply">Da, l-am adăugat la favorite.</string>
-    <string name="chat_demo_sofia_first">Am făcut în sfârșit chestionarul de ten. Tu l-ai făcut?</string>
-    <string name="chat_demo_sofia_reply">Da! Mi-a ieșit că am ten mixt.</string>
-    <string name="chat_demo_ioana_first">Bună! Ce produse de îngrijire ai descoperit în ultima vreme?</string>
 </resources>

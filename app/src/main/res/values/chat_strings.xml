@@ -1,17 +1,10 @@
 <resources>
     <string name="chat_open">Chat</string>
     <string name="chat_back">Back to Community</string>
-    <string name="chat_local">Saved on this device</string>
+    <string name="chat_local">Community chat</string>
     <string name="chat_empty">Say hi to start the conversation.</string>
     <string name="chat_unavailable">This conversation is unavailable.</string>
     <string name="chat_hint">Write a message</string>
     <string name="chat_send">Send</string>
     <string name="chat_send_failed">Message could not be saved. Try again.</string>
-    <string name="chat_demo_add">Add demo friends</string>
-    <string name="chat_demo_loaded">Demo friends are ready to chat.</string>
-    <string name="chat_demo_mara_first">Hey! Have you tried the new cleanser yet?</string>
-    <string name="chat_demo_mara_reply">Yes, I added it to my favorites.</string>
-    <string name="chat_demo_sofia_first">I finally did the skin quiz. Did you do yours?</string>
-    <string name="chat_demo_sofia_reply">I did! It says my skin is combination.</string>
-    <string name="chat_demo_ioana_first">Hi! What skincare products have you discovered lately?</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.example.skincheck.data.remote
 
 import android.content.Context
+import com.example.skincheck.BuildConfig
 import com.example.skincheck.data.Session
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -9,9 +10,6 @@ import java.util.concurrent.TimeUnit
 
 // The single connection to our server, shared by the whole app.
 object ApiClient {
-
-    // 10.0.2.2 = "the laptop" as seen from the emulator. On a real phone: the laptop's IP.
-    private const val BASE_URL = "http://10.0.2.2:3000/"
 
     @Volatile
     private var instance: SkinCheckApi? = null
@@ -24,7 +22,7 @@ object ApiClient {
     private fun build(appContext: Context): SkinCheckApi {
         val client = OkHttpClient.Builder()
             .connectTimeout(5, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(if (BuildConfig.SKINCHECK_API_URL.startsWith("https://")) 90 else 10, TimeUnit.SECONDS)
             // Adds "Authorization: Bearer <token>" to every request when someone is logged in
             .addInterceptor { chain ->
                 val token = Session.token(appContext)
@@ -37,7 +35,7 @@ object ApiClient {
             .build()
 
         return Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(BuildConfig.SKINCHECK_API_URL)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()

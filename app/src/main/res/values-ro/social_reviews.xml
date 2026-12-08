@@ -1,0 +1,17 @@
+<resources>
+    <string name="social_network_error">Serverul SkinCheck nu răspunde. Încearcă din nou.</string>
+    <string name="review_friends">Prietenii tăi</string>
+    <string name="review_write">Scrie o recenzie</string>
+    <string name="review_edit">Editează recenzia</string>
+    <string name="review_rating">Notă din 5</string>
+    <string name="review_using">Îl folosesc acum</string>
+    <string name="review_used">L-am folosit</string>
+    <string name="review_text">Experiența ta (opțional)</string>
+    <string name="review_save">Salvează recenzia</string>
+    <string name="review_complete">Alege o notă și spune dacă mai folosești produsul.</string>
+    <string name="review_save_failed">Recenzia nu a putut fi salvată. Încearcă din nou.</string>
+    <string name="review_loading">Se încarcă recenziile…</string>
+    <string name="review_load_failed">Recenziile nu au putut fi încărcate de pe server.</string>
+    <string name="review_empty">Prietenii tăi încă nu au scris recenzii pentru acest produs.</string>
+    <string name="review_summary">%1$s · %2$d/5 · %3$s</string>
+</resources>

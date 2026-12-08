@@ -23,7 +23,6 @@
     <string name="community_load_failed">Comunitatea nu s-a putut încărca</string>
     <string name="community_load_failed_detail">Încearcă să încarci din nou prietenii și cererile.</string>
     <string name="community_retry">Încearcă din nou</string>
-    <string name="community_local_note">Aici apar doar conturile de pe acest dispozitiv.</string>
     <string name="community_incoming">Ți-a trimis o cerere</string>
     <string name="community_outgoing">Cerere trimisă</string>
     <string name="community_connected">Prieten</string>
@@ -32,7 +31,7 @@
     <string name="community_decline">Refuză</string>
     <string name="community_cancel_request">Anulează cererea</string>
     <string name="community_remove">Elimină prietenul</string>
-    <string name="community_remove_confirm">Elimini pe %1$s din lista de prieteni? Conversația va fi ștearsă de pe acest dispozitiv.</string>
+    <string name="community_remove_confirm">Elimini pe %1$s din lista de prieteni?</string>
     <string name="community_person_action">%1$s · %2$s</string>
     <string name="community_sent">Cerere de prietenie trimisă.</string>
     <string name="community_accepted">Cerere de prietenie acceptată.</string>

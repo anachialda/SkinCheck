@@ -20,6 +20,17 @@ data class Product(
 ) {
     val manuallyEntered: Boolean get() = ownerId != null
 
+    fun socialKey(): String? {
+        val code = barcode?.let(OpenBeautyFacts::barcode)
+        if (code != null) return when {
+            code.length == 12 -> "0$code"
+            code.length == 14 && code.startsWith("0") -> code.drop(1)
+            else -> code
+        }
+        if (manuallyEntered) return null
+        return SearchText.normalize("$brand $name").takeIf { it.isNotBlank() && it.length <= 300 }
+    }
+
     // Is this product suitable for a skin type code like "oily,sensitive"?
     // Returns null if the user has not taken the quiz yet.
     fun isSuitableFor(skinCode: String?): Boolean? {
