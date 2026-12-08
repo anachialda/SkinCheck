@@ -1,8 +1,23 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
 }
 
+val hostedApiUrl = providers.gradleProperty("skincheckApiUrl").orNull?.let {
+    val endpoint = URI.create(it)
+    require(endpoint.scheme == "https" && endpoint.host != null &&
+        endpoint.userInfo == null && endpoint.rawQuery == null && endpoint.rawFragment == null &&
+        (endpoint.rawPath.isNullOrEmpty() || endpoint.rawPath == "/")) {
+        "skincheckApiUrl must be an HTTPS origin"
+    }
+    endpoint.toASCIIString().removeSuffix("/") + "/"
+}
+
 android {
+    buildFeatures {
+        buildConfig = true
+    }
     namespace = "com.example.skincheck"
     compileSdk {
         version = release(37)
@@ -14,6 +29,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "SKINCHECK_API_URL", "\"${hostedApiUrl ?: "http://10.0.2.2:3000/"}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

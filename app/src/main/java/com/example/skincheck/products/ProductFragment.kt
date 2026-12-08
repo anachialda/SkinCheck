@@ -17,7 +17,12 @@ import androidx.core.text.inSpans
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
 import com.example.skincheck.R
+import com.example.skincheck.data.CommunityPerson
 import com.example.skincheck.data.CommunityRating
 import com.example.skincheck.data.Product
 import com.example.skincheck.data.ProductAnalysis
@@ -32,9 +37,11 @@ import com.google.android.material.snackbar.Snackbar
 import java.util.Locale
 
 class ProductFragment : Fragment(R.layout.fragment_product) {
+    private lateinit var model: ProductViewModel
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val viewModel = ViewModelProvider(this)[ProductViewModel::class.java]
+        model = viewModel
         val productId = requireArguments().getLong(ARG_PRODUCT_ID)
 
         view.findViewById<MaterialToolbar>(R.id.toolbar)
@@ -47,7 +54,21 @@ class ProductFragment : Fragment(R.layout.fragment_product) {
         val ingredients = view.findViewById<TextView>(R.id.txt_ingredients)
         val image = view.findViewById<ImageView>(R.id.product_photo)
         val share = view.findViewById<MaterialButton>(R.id.btn_share_product)
-        share.setOnClickListener { chooseShareRecipient(view, viewModel) }
+        share.setOnClickListener {
+            share.isEnabled = false
+            viewLifecycleOwner.lifecycleScope.launch {
+                val recipients = try {
+                    viewModel.shareRecipients()
+                } catch (_: IOException) {
+                    null
+                } catch (_: HttpException) {
+                    null
+                }
+                share.isEnabled = true
+                if (recipients == null) Snackbar.make(view, R.string.social_network_error, Snackbar.LENGTH_LONG).show()
+                else chooseShareRecipient(view, viewModel, recipients)
+            }
+        }
         val attribution = view.findViewById<TextView>(R.id.product_data_source)
         ingredients.movementMethod = LinkMovementMethod.getInstance()
         viewModel.photo.observe(viewLifecycleOwner) { bitmap ->
@@ -79,6 +100,11 @@ class ProductFragment : Fragment(R.layout.fragment_product) {
                 product.category.takeIf { it.isNotBlank() }, product.priceText(), product.ratingText(), product.lovesText(), product.barcode
             ).joinToString("  ·  ")
             meta.isVisible = meta.text.isNotBlank()
+            val key = product.socialKey()
+            view.findViewById<View>(R.id.card_friend_reviews).isVisible = key != null
+            view.findViewById<View>(R.id.write_review).setOnClickListener {
+                if (key != null) (requireActivity() as MainActivity).open(ReviewFragment.newInstance(key))
+            }
             showMatch(view, product, viewModel.skinCode)
             showSkinZones(view) { viewModel.analysisFor(product, it).verdict }
         }
@@ -103,11 +129,31 @@ class ProductFragment : Fragment(R.layout.fragment_product) {
         }
         favoriteButton.setOnClickListener { viewModel.toggleFavorite() }
 
+        viewModel.friendReviews.observe(viewLifecycleOwner) { result ->
+            val body = view.findViewById<TextView>(R.id.friend_reviews_body)
+            view.findViewById<MaterialButton>(R.id.write_review)
+                .setText(if (result?.own == null) R.string.review_write else R.string.review_edit)
+            body.text = when {
+                result == null -> getString(R.string.review_load_failed)
+                result.friends.isEmpty() -> getString(R.string.review_empty)
+                else -> result.friends.joinToString("\n\n") { review ->
+                    val usage = getString(if (review.usage == "using") R.string.review_using else R.string.review_used)
+                    getString(R.string.review_summary, review.username, review.rating, usage) +
+                        review.text.takeIf { it.isNotBlank() }?.let { "\n$it" }.orEmpty()
+                }
+            }
+        }
         if (viewModel.product.value == null) viewModel.load(productId)
     }
 
-    private fun chooseShareRecipient(view: View, model: ProductViewModel) {
-        val recipients = model.shareRecipients()
+    override fun onResume() {
+        super.onResume()
+        model.refreshReviews()
+    }
+
+    private fun chooseShareRecipient(
+        view: View, model: ProductViewModel, recipients: List<CommunityPerson>
+    ) {
         val picker = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.share_product_title)
         if (recipients.isEmpty()) {
@@ -125,11 +171,15 @@ class ProductFragment : Fragment(R.layout.fragment_product) {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.chat_send) { _, _ ->
-                val recipient = recipients[selected]
-                if (model.shareWith(recipient.id)) {
-                    (requireActivity() as MainActivity).open(ChatFragment.newInstance(recipient.id))
-                } else {
-                    Snackbar.make(view, R.string.share_product_failed, Snackbar.LENGTH_LONG).show()
+                val recipient = recipients.getOrNull(selected) ?: return@setPositiveButton
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val sent = try {
+                        model.shareWith(recipient.id)
+                    } catch (_: IOException) {
+                        false
+                    }
+                    if (sent) (requireActivity() as MainActivity).open(ChatFragment.newInstance(recipient.id))
+                    else Snackbar.make(view, R.string.share_product_failed, Snackbar.LENGTH_LONG).show()
                 }
             }
             .show()

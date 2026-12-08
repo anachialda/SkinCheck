@@ -44,6 +44,15 @@ class ProductRepository(context: Context) {
         id.toString(), userId?.toString().orEmpty()
     ).firstOrNull()
 
+    fun findSharedProduct(key: String): Long? {
+        val database = db.readableDatabase
+        if (OpenBeautyFacts.barcode(key) != null) return database.barcodeProductId(null, key)
+        return database.rawQuery(
+            "SELECT id FROM products WHERE owner_id IS NULL AND search_text = ? ORDER BY id LIMIT 1",
+            arrayOf(key)
+        ).use { if (it.moveToFirst()) it.getLong(0) else null }
+    }
+
     fun recordCachedScan(userId: Long, barcode: String): Long? = db.writableDatabase.run {
         beginTransaction()
         try {
@@ -56,7 +65,7 @@ class ProductRepository(context: Context) {
         }
     }
 
-    fun saveScan(userId: Long, draft: ScannedProduct, manual: Boolean): Long = db.writableDatabase.run {
+    fun saveScan(userId: Long, draft: ScannedProduct, manual: Boolean, recordHistory: Boolean = true): Long = db.writableDatabase.run {
         beginTransaction()
         try {
             val owner = userId.takeIf { manual }
@@ -80,7 +89,7 @@ class ProductRepository(context: Context) {
                     existing
                 }
             }
-            recordScan(userId, productId)
+            if (recordHistory) recordScan(userId, productId)
             setTransactionSuccessful()
             productId
         } finally {

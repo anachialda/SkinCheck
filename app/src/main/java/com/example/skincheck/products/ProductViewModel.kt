@@ -2,9 +2,9 @@ package com.example.skincheck.products
 
 import android.app.Application
 import android.graphics.Bitmap
-import android.database.sqlite.SQLiteException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.viewModelScope
 import com.example.skincheck.data.ChatRepository
 import com.example.skincheck.data.CommunityPerson
 import com.example.skincheck.data.CommunityRating
@@ -16,6 +16,11 @@ import com.example.skincheck.data.Product
 import com.example.skincheck.data.ProductAnalysis
 import com.example.skincheck.data.ProductRepository
 import com.example.skincheck.data.Session
+import com.example.skincheck.data.ReviewRepository
+import com.example.skincheck.data.SharedProduct
+import com.example.skincheck.data.remote.ProductReviews
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
 import com.example.skincheck.data.UserRepository
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -26,6 +31,7 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     private val products = ProductRepository(application)
     private val friends = FriendRepository(application)
     private val chat = ChatRepository(application)
+    private val reviews = ReviewRepository(application)
     private val users = UserRepository(application)
     private val knowledge = IngredientKnowledge.get(application)
     private val userId = Session.userId(application)
@@ -37,6 +43,7 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
     val analysis = MutableLiveData<ProductAnalysis?>()                     // SkinCheck recommends
     val community = MutableLiveData<List<CommunityRating>>(emptyList())   // Community recommends
     val isFavorite = MutableLiveData(false)
+    val friendReviews = MutableLiveData<ProductReviews?>()
 
     // The user's skin type, e.g. "normal" (null = quiz not taken)
     var skinCode: String? = null
@@ -65,19 +72,27 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun canShare(product: Product): Boolean =
-        userId != null && (product.ownerId == null || product.ownerId == userId)
+    fun canShare(product: Product): Boolean = product.socialKey() != null
 
-    fun shareRecipients(): List<CommunityPerson> =
-        userId?.let { id -> friends.people(id).filter { it.status == FriendStatus.FRIEND } }.orEmpty()
+    suspend fun shareRecipients(): List<CommunityPerson> =
+        friends.people().filter { it.status == FriendStatus.FRIEND }
 
-    fun shareWith(friendId: Long): Boolean {
-        val sender = userId ?: return false
+    suspend fun shareWith(friendId: Long): Boolean {
         val current = product.value ?: return false
-        return try {
-            chat.sendProduct(sender, friendId, current.id)
-        } catch (_: SQLiteException) {
-            false
+        val key = current.socialKey() ?: return false
+        return chat.sendProduct(friendId, SharedProduct(key, current.name, current.brand))
+    }
+
+    fun refreshReviews() {
+        val key = product.value?.socialKey() ?: return
+        viewModelScope.launch {
+            friendReviews.value = try {
+                reviews.get(key)
+            } catch (_: IOException) {
+                null
+            } catch (_: HttpException) {
+                null
+            }
         }
     }
 
@@ -95,7 +110,5 @@ class ProductViewModel(application: Application) : AndroidViewModel(application)
 
     override fun onCleared() {
         photos.shutdownNow()
-        friends.close()
-        chat.close()
     }
 }

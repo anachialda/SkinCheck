@@ -5,7 +5,7 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -38,7 +38,7 @@ class CommunityFragment : Fragment(R.layout.fragment_community) {
             button.setOnClickListener {
                 if (section != CommunitySection.DISCOVER) {
                     search.clearFocus()
-                    ViewCompat.getWindowInsetsController(view)?.hide(WindowInsetsCompat.Type.ime())
+                    WindowCompat.getInsetsController(requireActivity().window, view).hide(WindowInsetsCompat.Type.ime())
                 }
                 model.select(section)
             }
@@ -47,22 +47,8 @@ class CommunityFragment : Fragment(R.layout.fragment_community) {
         search.setOnEditorActionListener { _, action, _ ->
             if (action != EditorInfo.IME_ACTION_SEARCH) return@setOnEditorActionListener false
             search.clearFocus()
-            ViewCompat.getWindowInsetsController(view)?.hide(WindowInsetsCompat.Type.ime())
+            WindowCompat.getInsetsController(requireActivity().window, view).hide(WindowInsetsCompat.Type.ime())
             true
-        }
-
-        val demo = view.findViewById<MaterialButton>(R.id.community_demo)
-        demo.setOnClickListener {
-            demo.isEnabled = false
-            model.addDemoFriends()
-        }
-        model.demoResult.observe(viewLifecycleOwner) { added ->
-            if (added == null) return@observe
-            demo.isEnabled = true
-            Snackbar.make(
-                view, if (added) R.string.chat_demo_loaded else R.string.error_generic, Snackbar.LENGTH_SHORT
-            ).show()
-            model.consumeDemoResult()
         }
 
         model.state.observe(viewLifecycleOwner) { state ->
@@ -72,7 +58,6 @@ class CommunityFragment : Fragment(R.layout.fragment_community) {
                 else getString(R.string.community_requests_count, state.incoming)
             )
             searchBox.isVisible = state.section == CommunitySection.DISCOVER
-            demo.isVisible = model.demoAvailable && state.section == CommunitySection.FRIENDS
             render(view, state)
         }
 
@@ -89,6 +74,10 @@ class CommunityFragment : Fragment(R.layout.fragment_community) {
             Snackbar.make(view, message, Snackbar.LENGTH_SHORT).show()
             model.consumeResult()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
         model.refresh()
     }
 
@@ -98,7 +87,6 @@ class CommunityFragment : Fragment(R.layout.fragment_community) {
         count.isVisible = people != null
         count.text = resources.getQuantityString(R.plurals.community_friend_count, state.friends, state.friends)
         view.findViewById<View>(R.id.community_loading).isVisible = people == null && !state.loadFailed
-        view.findViewById<View>(R.id.community_device_note).isVisible = state.section == CommunitySection.DISCOVER
 
         val empty = view.findViewById<View>(R.id.community_empty)
         empty.isVisible = state.loadFailed || people?.isEmpty() == true

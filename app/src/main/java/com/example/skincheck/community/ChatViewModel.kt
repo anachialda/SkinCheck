@@ -1,79 +1,70 @@
 package com.example.skincheck.community
 
 import android.app.Application
-import android.database.sqlite.SQLiteException
-import android.os.Handler
-import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.viewModelScope
 import com.example.skincheck.data.ChatRepository
 import com.example.skincheck.data.Conversation
-import com.example.skincheck.data.Session
-import java.util.concurrent.Executors
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import retrofit2.HttpException
+import java.io.IOException
 
 data class ChatState(
     val conversation: Conversation? = null,
-    val busy: Boolean = true,
+    val busy: Boolean = false,
     val loadFailed: Boolean = false,
     val sentText: String? = null,
     val sendFailed: Boolean = false
 )
 
 class ChatViewModel(application: Application) : AndroidViewModel(application) {
-    private val userId = Session.userId(application)
     private val repository = ChatRepository(application)
-    private val executor = Executors.newSingleThreadExecutor()
-    private val main = Handler(Looper.getMainLooper())
-    private val currentState = MutableLiveData(ChatState())
-    val state: LiveData<ChatState> = currentState
-    private var loading = false
+    private val updates = Mutex()
+    val state = MutableLiveData(ChatState())
 
-    fun load(otherId: Long) {
-        if (loading || currentState.value?.busy == true && currentState.value?.conversation != null) return
-        loading = true
-        executor.execute {
-            val chat = read(otherId)
-            main.post {
-                loading = false
-                currentState.value = ChatState(chat, busy = false, loadFailed = chat == null)
-            }
+    suspend fun poll(otherId: Long) = updates.withLock {
+        try {
+            var prior = state.value?.conversation?.messages.orEmpty()
+            do {
+                val page = repository.conversation(otherId, prior.lastOrNull()?.id)
+                if (page == null) {
+                    update { it.copy(conversation = null, loadFailed = true) }
+                    return@withLock
+                }
+                prior = prior + page.messages
+                update { it.copy(conversation = Conversation(page.username, prior), loadFailed = false) }
+            } while (page.messages.size == ChatRepository.PAGE_SIZE)
+        } catch (_: IOException) {
+            update { it.copy(loadFailed = it.conversation == null) }
+        } catch (_: HttpException) {
+            update { it.copy(loadFailed = it.conversation == null) }
         }
     }
 
     fun send(otherId: Long, text: String) {
-        val sender = userId ?: return
-        val current = currentState.value ?: return
-        if (current.busy || current.conversation == null || text.isBlank()) return
-        currentState.value = current.copy(busy = true)
-        executor.execute {
+        val clean = text.trim()
+        val current = state.value ?: return
+        if (current.busy || current.conversation == null || clean.isEmpty() || clean.length > ChatRepository.MAX_MESSAGE_LENGTH) return
+        update { it.copy(busy = true) }
+        viewModelScope.launch {
             val sent = try {
-                repository.send(sender, otherId, text)
-            } catch (_: SQLiteException) {
+                repository.send(otherId, clean)
+            } catch (_: IOException) {
                 false
             }
-            val chat = read(otherId)
-            main.post {
-                currentState.value = ChatState(
-                    chat, busy = false, loadFailed = chat == null,
-                    sentText = text.takeIf { sent }, sendFailed = !sent
-                )
-            }
+            update { it.copy(busy = false, sentText = text.takeIf { sent }, sendFailed = !sent) }
+            poll(otherId)
         }
     }
 
     fun consumeSendResult() {
-        currentState.value = currentState.value?.copy(sentText = null, sendFailed = false)
+        update { it.copy(sentText = null, sendFailed = false) }
     }
 
-    private fun read(otherId: Long): Conversation? = try {
-        userId?.let { repository.conversation(it, otherId) }
-    } catch (_: SQLiteException) {
-        null
-    }
-
-    override fun onCleared() {
-        executor.execute { repository.close() }
-        executor.shutdown()
+    private fun update(change: (ChatState) -> ChatState) {
+        state.value = change(state.value ?: ChatState())
     }
 }

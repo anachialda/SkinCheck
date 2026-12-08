@@ -16,6 +16,9 @@ import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
@@ -24,6 +27,16 @@ import com.example.skincheck.MainActivity
 import com.example.skincheck.R
 import com.example.skincheck.data.ChatMessage
 import com.example.skincheck.data.ChatRepository
+import com.example.skincheck.data.ProductRepository
+import com.example.skincheck.data.OpenBeautyFacts
+import com.example.skincheck.data.Session
+import com.example.skincheck.data.SharedProduct
+import java.io.IOException
+import org.json.JSONException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.example.skincheck.products.ProductFragment
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
@@ -42,8 +55,16 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         val send = view.findViewById<MaterialButton>(R.id.chat_send)
         val empty = view.findViewById<TextView>(R.id.chat_empty)
         val loading = view.findViewById<View>(R.id.chat_loading)
-        val messages = MessageAdapter { id ->
-            (requireActivity() as MainActivity).open(ProductFragment.newInstance(id))
+        val products = ProductRepository(requireContext())
+        val messages = MessageAdapter { product ->
+            val userId = Session.userId(requireContext())
+            viewLifecycleOwner.lifecycleScope.launch {
+                val id = withContext(Dispatchers.IO) {
+                    products.findSharedProduct(product.key) ?: userId?.let { importSharedProduct(products, it, product) }
+                }
+                if (id == null) Snackbar.make(view, R.string.shared_product_unavailable, Snackbar.LENGTH_LONG).show()
+                else (requireActivity() as MainActivity).open(ProductFragment.newInstance(id))
+            }
         }
 
         requireActivity().findViewById<View>(R.id.bottom_nav).isVisible = false
@@ -67,7 +88,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         send.setOnClickListener { model.send(otherId, input.text.toString()) }
         model.state.observe(viewLifecycleOwner) { state ->
             val chat = state.conversation
-            loading.isVisible = state.busy && chat == null
+            loading.isVisible = chat == null && !state.loadFailed
             composer.isVisible = chat != null
             empty.isVisible = state.loadFailed || chat?.messages?.isEmpty() == true
             empty.setText(if (state.loadFailed) R.string.chat_unavailable else R.string.chat_empty)
@@ -84,7 +105,31 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
             if (state.sendFailed) Snackbar.make(view, R.string.chat_send_failed, Snackbar.LENGTH_SHORT).show()
             if (state.sentText != null || state.sendFailed) model.consumeSendResult()
         }
-        model.load(otherId)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    model.poll(otherId)
+                    delay(4_000)
+                }
+            }
+        }
+    }
+
+    private fun importSharedProduct(products: ProductRepository, userId: Long, shared: SharedProduct): Long? {
+        val code = OpenBeautyFacts.barcode(shared.key) ?: return null
+        val found = try {
+            OpenBeautyFacts.find(code)
+        } catch (_: IOException) {
+            null
+        } catch (_: JSONException) {
+            null
+        }
+        if (found != null && found.ingredients.isNotBlank()) {
+            return products.saveScan(
+                userId, found.copy(name = found.name.ifBlank { shared.name }), manual = false, recordHistory = false
+            )
+        }
+        return null
     }
 
     override fun onDestroyView() {
@@ -92,7 +137,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         super.onDestroyView()
     }
 
-    private class MessageAdapter(private val openProduct: (Long) -> Unit) : ListAdapter<ChatMessage, MessageHolder>(
+    private class MessageAdapter(private val openProduct: (SharedProduct) -> Unit) : ListAdapter<ChatMessage, MessageHolder>(
         object : DiffUtil.ItemCallback<ChatMessage>() {
             override fun areItemsTheSame(old: ChatMessage, new: ChatMessage) = old.id == new.id
             override fun areContentsTheSame(old: ChatMessage, new: ChatMessage) = old == new
@@ -113,7 +158,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
         private val time = view.findViewById<TextView>(R.id.chat_time)
         private val timeFormat = DateFormat.getTimeFormat(view.context)
 
-        fun bind(message: ChatMessage, openProduct: (Long) -> Unit) {
+        fun bind(message: ChatMessage, openProduct: (SharedProduct) -> Unit) {
             val params = bubble.layoutParams as FrameLayout.LayoutParams
             params.gravity = if (message.sentByMe) Gravity.END else Gravity.START
             bubble.layoutParams = params
@@ -129,7 +174,7 @@ class ChatFragment : Fragment(R.layout.fragment_chat) {
                 productBrand.text = product.brand
                 productBrand.isVisible = product.brand.isNotBlank()
                 card.contentDescription = card.context.getString(R.string.chat_open_named_product, product.name)
-                card.setOnClickListener { openProduct(product.id) }
+                card.setOnClickListener { openProduct(product) }
             } else {
                 card.setOnClickListener(null)
             }

@@ -1,19 +1,18 @@
 package com.example.skincheck.community
 
 import android.app.Application
-import android.database.sqlite.SQLiteException
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
-import com.example.skincheck.data.CommunityDemo
+import androidx.lifecycle.viewModelScope
 import com.example.skincheck.data.CommunityPerson
 import com.example.skincheck.data.FriendAction
 import com.example.skincheck.data.FriendRepository
 import com.example.skincheck.data.FriendStatus
-import com.example.skincheck.data.SearchText
-import com.example.skincheck.data.Session
-import java.util.concurrent.Executors
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
 
 enum class CommunitySection { FRIENDS, REQUESTS, DISCOVER }
 
@@ -27,107 +26,74 @@ data class CommunityState(
 )
 
 class CommunityViewModel(application: Application) : AndroidViewModel(application) {
-    private val userId = Session.userId(application)
     private val repository = FriendRepository(application)
-    private val executor = Executors.newSingleThreadExecutor()
-
-    private val accounts = MutableLiveData<Result<List<CommunityPerson>>>()
-    private val currentState = MediatorLiveData<CommunityState>().apply {
-        addSource(accounts) { publish() }
-    }
-    val state: LiveData<CommunityState> = currentState
-    private val actionResult = MutableLiveData<Pair<FriendAction, Boolean>?>()
-    val result: LiveData<Pair<FriendAction, Boolean>?> = actionResult
-
-    val demoAvailable = CommunityDemo.isEnabled(application)
-    private val demoStatus = MutableLiveData<Boolean?>()
-    val demoResult: LiveData<Boolean?> = demoStatus
-
-    fun addDemoFriends() {
-        val user = userId ?: return
-        if (!demoAvailable) return
-        executor.execute {
-            val added = try {
-                CommunityDemo.seed(getApplication(), user)
-                true
-            } catch (_: SQLiteException) {
-                false
-            }
-            accounts.postValue(loadAccounts())
-            demoStatus.postValue(added)
-        }
-    }
-
-    fun consumeDemoResult() {
-        demoStatus.value = null
-    }
-
+    val state = MutableLiveData<CommunityState>()
+    val result = MutableLiveData<Pair<FriendAction, Boolean>?>()
+    private var accounts: List<CommunityPerson>? = null
+    private var loadFailed = false
     private var section = CommunitySection.FRIENDS
     private var query = ""
+    private var load: Job? = null
+    private var actionPending = false
 
-    fun refresh() {
+    fun refresh(waitMs: Long = 0) {
+        load?.cancel()
+        loadFailed = false
         publish()
-        executor.execute { accounts.postValue(loadAccounts()) }
+        load = viewModelScope.launch {
+            if (waitMs > 0) delay(waitMs)
+            try {
+                accounts = repository.people(query)
+            } catch (_: IOException) {
+                loadFailed = true
+            } catch (_: HttpException) {
+                loadFailed = true
+            }
+            publish()
+        }
     }
 
     fun select(section: CommunitySection) {
         this.section = section
-        publish()
+        refresh()
     }
 
     fun search(query: String) {
         this.query = query.trim()
-        publish()
+        refresh(waitMs = 250)
     }
 
     private fun publish() {
-        val loaded = accounts.value
-        val people = loaded?.getOrNull()
-        val key = SearchText.normalize(query)
-        val visible = people?.filter { person ->
+        val visible = accounts?.filter { person ->
             when (section) {
                 CommunitySection.FRIENDS -> person.status == FriendStatus.FRIEND
                 CommunitySection.REQUESTS -> person.status == FriendStatus.INCOMING || person.status == FriendStatus.OUTGOING
                 CommunitySection.DISCOVER -> person.status != FriendStatus.FRIEND &&
-                    (person.username.contains(query, ignoreCase = true) ||
-                        key.isNotEmpty() && SearchText.normalize(person.username).contains(key))
+                    person.username.contains(query, ignoreCase = true)
             }
         }
-        currentState.value = CommunityState(
-            section,
-            visible,
-            people?.count { it.status == FriendStatus.FRIEND } ?: 0,
-            people?.count { it.status == FriendStatus.INCOMING } ?: 0,
-            query.isNotEmpty(),
-            loaded?.isFailure == true
+        state.value = CommunityState(
+            section, visible, accounts?.count { it.status == FriendStatus.FRIEND } ?: 0,
+            accounts?.count { it.status == FriendStatus.INCOMING } ?: 0, query.isNotEmpty(), loadFailed
         )
     }
 
     fun apply(person: CommunityPerson, action: FriendAction) {
-        executor.execute {
+        if (actionPending) return
+        actionPending = true
+        viewModelScope.launch {
             val changed = try {
-                userId != null && repository.apply(userId, person.id, action)
-            } catch (_: SQLiteException) {
+                repository.apply(person.id, action)
+            } catch (_: IOException) {
                 false
             }
-            accounts.postValue(loadAccounts())
-            actionResult.postValue(action to changed)
+            actionPending = false
+            result.value = action to changed
+            refresh()
         }
     }
 
     fun consumeResult() {
-        actionResult.value = null
-    }
-
-    private fun loadAccounts(): Result<List<CommunityPerson>> = try {
-        Result.success(repository.people(checkNotNull(userId)))
-    } catch (error: SQLiteException) {
-        Result.failure(error)
-    } catch (error: IllegalStateException) {
-        Result.failure(error)
-    }
-
-    override fun onCleared() {
-        executor.shutdown()
+        result.value = null
     }
 }

@@ -24,7 +24,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         // Not logged in? Go to the Login screen instead
-        if (Session.userId(this) == null) {
+        if (Session.userId(this) == null || Session.token(this) == null) {
             startActivity(Intent(this, AuthActivity::class.java))
             finish()
             return

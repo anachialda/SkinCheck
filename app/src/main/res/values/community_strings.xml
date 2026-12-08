@@ -21,7 +21,6 @@
     <string name="community_load_failed">Couldn’t load Community</string>
     <string name="community_load_failed_detail">Try loading your friends and requests again.</string>
     <string name="community_retry">Try again</string>
-    <string name="community_local_note">Only accounts on this device appear here.</string>
     <string name="community_incoming">Wants to be friends</string>
     <string name="community_outgoing">Request sent</string>
     <string name="community_connected">Friend</string>
@@ -30,7 +29,7 @@
     <string name="community_decline">Decline</string>
     <string name="community_cancel_request">Cancel request</string>
     <string name="community_remove">Remove friend</string>
-    <string name="community_remove_confirm">Remove %1$s from your friends? This also deletes this conversation from the device.</string>
+    <string name="community_remove_confirm">Remove %1$s from your friends?</string>
     <string name="community_person_action">%1$s · %2$s</string>
     <string name="community_sent">Friend request sent.</string>
     <string name="community_accepted">Friend request accepted.</string>

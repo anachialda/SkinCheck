@@ -22,9 +22,9 @@ app.get('/health', async (req, res) => {
 // Remove the // in front of a line when that file exists:
 app.use('/auth', require('./routes/auth'));          // Ina
 app.use('/ingredients', require('./routes/ingredients')); // Ina
-// app.use('/friends', require('./routes/friends'));    // Ana
-// app.use('/messages', require('./routes/messages'));  // Ana
-// app.use('/reviews', require('./routes/reviews'));    // Ana
+app.use('/friends', require('./routes/friends'));    // Ana
+app.use('/messages', require('./routes/messages'));  // Ana
+app.use('/reviews', require('./routes/reviews'));    // Ana
 // app.use('/barcode', require('./routes/barcode'));    // Andre
 
 // If a route crashes, answer with a short JSON error instead of an HTML page

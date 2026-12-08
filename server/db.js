@@ -3,7 +3,8 @@
 require('dotenv').config();
 const { Pool } = require('pg');
 
-module.exports = new Pool({
+const connectionString = process.env.DATABASE_URL;
+module.exports = new Pool(connectionString ? { connectionString } : {
   host: process.env.DB_HOST,
   port: Number(process.env.DB_PORT),
   database: process.env.DB_NAME,
