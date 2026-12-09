@@ -4,14 +4,16 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-val hostedApiUrl = providers.gradleProperty("skincheckApiUrl").orNull?.let {
-    val endpoint = URI.create(it)
-    require(endpoint.scheme == "https" && endpoint.host != null &&
-        endpoint.userInfo == null && endpoint.rawQuery == null && endpoint.rawFragment == null &&
-        (endpoint.rawPath.isNullOrEmpty() || endpoint.rawPath == "/")) {
-        "skincheckApiUrl must be an HTTPS origin"
-    }
-    endpoint.toASCIIString().removeSuffix("/") + "/"
+val emulatorApiUrl = "http://10.0.2.2:3000/"
+val apiUrl = providers.gradleProperty("skincheckApiUrl")
+    .getOrElse("https://skincheck-anachialda-demo.onrender.com/")
+    .removeSuffix("/") + "/"
+val endpoint = URI.create(apiUrl)
+val isHttpsOrigin = endpoint.scheme == "https" && endpoint.host != null &&
+    endpoint.userInfo == null && endpoint.rawQuery == null && endpoint.rawFragment == null &&
+    endpoint.rawPath == "/"
+require(isHttpsOrigin || apiUrl == emulatorApiUrl) {
+    "skincheckApiUrl must be an HTTPS origin or $emulatorApiUrl"
 }
 
 android {
@@ -29,7 +31,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
-        buildConfigField("String", "SKINCHECK_API_URL", "\"${hostedApiUrl ?: "http://10.0.2.2:3000/"}\"")
+        buildConfigField("String", "SKINCHECK_API_URL", "\"${endpoint.toASCIIString()}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
